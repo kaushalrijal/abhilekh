@@ -42,6 +42,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+#python
+# virtual environment
+**/env/
 /generated/prisma
 /public/uploads
 
