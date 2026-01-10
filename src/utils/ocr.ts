@@ -7,7 +7,7 @@ interface OCRResponse {
 }
 
 function getOCRAPIUrl(): string {
-    const apiUrl = process.env.OCR_API_URL || process.env.NEXT_PUBLIC_OCR_API_URL || 'http://localhost:8000';
+    const apiUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
     return `${apiUrl}/ocr`;
 }
 
@@ -47,7 +47,7 @@ export async function runOCR(file: File): Promise<string> {
         }
 
         const extractedText = ocrResponse.text.trim();
-        console.log(`[OCR] Extracted ${extractedText.length} characters from ${file.name}`);
+        console.log(`[OCR] Extracted ${extractedText} characters from ${file.name}`);
         
         return extractedText;
 

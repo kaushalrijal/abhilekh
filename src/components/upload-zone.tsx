@@ -2,7 +2,7 @@
 
 import type React from "react"
 import { useState, useCallback } from "react"
-import { Upload, File, X, CheckCircle, AlertCircle } from "lucide-react"
+import { Upload, File, X, CheckCircle, AlertCircle, Image as ImageIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -12,14 +12,15 @@ import { cn } from "@/lib/utils"
 interface UploadedFile {
   id: string
   file: File
-  status: "uploading" | "processing" | "completed" | "error"
+  status: "pending" | "uploading" | "processing" | "completed" | "error"
   progress: number
   error?: string
+  preview?: string
 }
 
 export function UploadZone() {
   const [isDragging, setIsDragging] = useState(false)
-  const [files, setFiles] = useState<UploadedFile[]>([])
+  const [file, setFile] = useState<UploadedFile | null>(null)
 
   const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -38,27 +39,67 @@ export function UploadZone() {
     e.stopPropagation()
   }, [])
 
-  const simulateUpload = (fileId: string) => {
-    // Simulate uploading
-    setTimeout(() => {
-      setFiles((prev) => prev.map((f) => (f.id === fileId ? { ...f, status: "processing" as const, progress: 50 } : f)))
-
-      // Simulate OCR processing
-      setTimeout(() => {
-        setFiles((prev) =>
-          prev.map((f) =>
-            f.id === fileId
-              ? {
-                  ...f,
-                  status: "completed" as const,
-                  progress: 100,
-                }
-              : f,
-          ),
-        )
-      }, 1500)
-    }, 1000)
+  const createPreview = (file: File): string | undefined => {
+    if (file.type.startsWith("image/")) {
+      return URL.createObjectURL(file)
+    }
+    return undefined
   }
+
+  const uploadFile = useCallback(async () => {
+    if (!file || file.status !== "pending") return
+
+    const fileToUpload = file.file
+
+    // Update status to uploading
+    setFile((prev) => (prev ? { ...prev, status: "uploading" as const, progress: 0 } : null))
+
+    try {
+      const formData = new FormData()
+      formData.append("file", fileToUpload)
+
+      // Simulate upload progress
+      setFile((prev) => (prev ? { ...prev, progress: 30 } : null))
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: "Upload failed" }))
+        throw new Error(errorData.message || "Upload failed")
+      }
+
+      // Update to processing
+      setFile((prev) => (prev ? { ...prev, status: "processing" as const, progress: 60 } : null))
+
+      const result = await response.json()
+
+      // Simulate OCR processing completion
+      setTimeout(() => {
+        setFile((prev) =>
+          prev
+            ? {
+                ...prev,
+                status: "completed" as const,
+                progress: 100,
+              }
+            : null,
+        )
+      }, 1000)
+    } catch (error) {
+      setFile((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: "error" as const,
+              error: error instanceof Error ? error.message : "Upload failed",
+            }
+          : null,
+      )
+    }
+  }, [file])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -69,20 +110,22 @@ export function UploadZone() {
       (file) => file.type === "application/pdf" || file.type.startsWith("image/"),
     )
 
-    const newFiles: UploadedFile[] = droppedFiles.map((file) => ({
-      id: Math.random().toString(36).substr(2, 9),
-      file,
-      status: "uploading",
-      progress: 0,
-    }))
-
-    setFiles((prev) => [...prev, ...newFiles])
-
-    // Simulate upload for each file
-    newFiles.forEach((file) => {
-      simulateUpload(file.id)
-    })
-  }, [])
+    // Only take the first file
+    if (droppedFiles.length > 0) {
+      const selectedFile = droppedFiles[0]
+      // Clean up previous file preview if exists
+      if (file?.preview) {
+        URL.revokeObjectURL(file.preview)
+      }
+      setFile({
+        id: Math.random().toString(36).substr(2, 9),
+        file: selectedFile,
+        status: "pending",
+        progress: 0,
+        preview: createPreview(selectedFile),
+      })
+    }
+  }, [file])
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = e.target.files
@@ -92,23 +135,32 @@ export function UploadZone() {
       (file) => file.type === "application/pdf" || file.type.startsWith("image/"),
     )
 
-    const newFiles: UploadedFile[] = validFiles.map((file) => ({
-      id: Math.random().toString(36).substr(2, 9),
-      file,
-      status: "uploading",
-      progress: 0,
-    }))
+    // Only take the first file
+    if (validFiles.length > 0) {
+      const selectedFile = validFiles[0]
+      // Clean up previous file preview if exists
+      if (file?.preview) {
+        URL.revokeObjectURL(file.preview)
+      }
+      setFile({
+        id: Math.random().toString(36).substr(2, 9),
+        file: selectedFile,
+        status: "pending",
+        progress: 0,
+        preview: createPreview(selectedFile),
+      })
+    }
 
-    setFiles((prev) => [...prev, ...newFiles])
+    // Reset input
+    e.target.value = ""
+  }, [file])
 
-    newFiles.forEach((file) => {
-      simulateUpload(file.id)
-    })
-  }, [])
-
-  const removeFile = useCallback((fileId: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== fileId))
-  }, [])
+  const removeFile = useCallback(() => {
+    if (file?.preview) {
+      URL.revokeObjectURL(file.preview)
+    }
+    setFile(null)
+  }, [file])
 
   return (
     <div className="space-y-6">
@@ -126,63 +178,86 @@ export function UploadZone() {
         <input
           type="file"
           id="file-upload"
-          multiple
           accept=".pdf,image/*"
           onChange={handleFileInput}
           className="sr-only"
+          disabled={file !== null && (file.status === "uploading" || file.status === "processing")}
         />
-        <label
-          htmlFor="file-upload"
-          className="flex min-h-[320px] cursor-pointer flex-col items-center justify-center p-8 text-center"
-        >
-          <div
-            className={cn(
-              "mb-4 flex h-16 w-16 items-center justify-center rounded-full transition-colors",
-              isDragging ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground",
-            )}
+        
+        {!file ? (
+          <label
+            htmlFor="file-upload"
+            className="flex min-h-[320px] cursor-pointer flex-col items-center justify-center p-8 text-center"
           >
-            <Upload className="h-8 w-8" />
-          </div>
-          <h3 className="mb-2 text-lg font-semibold text-foreground">
-            {isDragging ? "Drop files here" : "Upload Documents"}
-          </h3>
-          <p className="mb-4 text-sm text-muted-foreground">Drag and drop files or click to browse</p>
-          <p className="text-xs text-muted-foreground">Supports PDF and image files (JPG, PNG)</p>
-          
-            <span className="bg-blue-500 block text-white px-3 py-1 rounded mt-1">  Select Files</span>
-        </label>
-      </Card>
+            <div
+              className={cn(
+                "mb-4 flex h-16 w-16 items-center justify-center rounded-full transition-colors",
+                isDragging ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground",
+              )}
+            >
+              <Upload className="h-8 w-8" />
+            </div>
+            <h3 className="mb-2 text-lg font-semibold text-foreground">
+              {isDragging ? "Drop file here" : "Upload Document"}
+            </h3>
+            <p className="mb-4 text-sm text-muted-foreground">Drag and drop a file or click to browse</p>
+            <p className="text-xs text-muted-foreground">Supports PDF and image files (JPG, PNG)</p>
+            <span className="bg-blue-500 block text-white px-3 py-1 rounded mt-1">Select File</span>
+          </label>
+        ) : (
+          <div className="p-6">
+            <div className="flex flex-col md:flex-row gap-6">
+              {/* Preview */}
+              <div className="flex-shrink-0">
+                {file.preview ? (
+                  <div className="relative w-full md:w-48 h-48 rounded-lg overflow-hidden border border-border bg-accent">
+                    <img
+                      src={file.preview}
+                      alt={file.file.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-48 w-full md:w-48 items-center justify-center rounded-lg bg-accent border border-border">
+                    <File className="h-16 w-16 text-accent-foreground" />
+                  </div>
+                )}
+              </div>
 
-      {/* File List */}
-      {files.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">Uploaded Files</h3>
-          {files.map((uploadedFile) => (
-            <Card key={uploadedFile.id} className="p-4">
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent">
-                  <File className="h-5 w-5 text-accent-foreground" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-4">
+              {/* File Info and Controls */}
+              <div className="flex-1 flex flex-col justify-between min-w-0">
+                <div>
+                  <div className="flex items-start justify-between gap-4 mb-4">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{uploadedFile.file.name}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {(uploadedFile.file.size / 1024).toFixed(2)} KB
+                      <p className="text-sm font-medium text-foreground truncate mb-1">{file.file.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(file.file.size / 1024 / 1024).toFixed(2)} MB • {file.file.type || "Unknown type"}
                       </p>
                     </div>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeFile(uploadedFile.id)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 flex-shrink-0"
+                      onClick={removeFile}
+                      disabled={file.status === "uploading" || file.status === "processing"}
+                    >
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
 
                   {/* Status */}
-                  <div className="mt-3">
-                    {uploadedFile.status === "uploading" && (
+                  <div className="mb-4">
+                    {file.status === "pending" && (
+                      <Badge variant="outline" className="text-xs">
+                        Ready to upload
+                      </Badge>
+                    )}
+
+                    {file.status === "uploading" && (
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <Progress value={uploadedFile.progress} className="flex-1" />
-                          <span className="text-xs text-muted-foreground">{uploadedFile.progress}%</span>
+                          <Progress value={file.progress} className="flex-1" />
+                          <span className="text-xs text-muted-foreground">{file.progress}%</span>
                         </div>
                         <Badge variant="outline" className="text-xs">
                           Uploading...
@@ -190,11 +265,11 @@ export function UploadZone() {
                       </div>
                     )}
 
-                    {uploadedFile.status === "processing" && (
+                    {file.status === "processing" && (
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <Progress value={uploadedFile.progress} className="flex-1 [&>div]:bg-warning" />
-                          <span className="text-xs text-muted-foreground">{uploadedFile.progress}%</span>
+                          <Progress value={file.progress} className="flex-1 [&>div]:bg-warning" />
+                          <span className="text-xs text-muted-foreground">{file.progress}%</span>
                         </div>
                         <Badge variant="outline" className="text-xs border-warning text-warning">
                           Processing OCR...
@@ -202,26 +277,44 @@ export function UploadZone() {
                       </div>
                     )}
 
-                    {uploadedFile.status === "completed" && (
+                    {file.status === "completed" && (
                       <Badge variant="outline" className="text-xs border-success text-success">
-                        <CheckCircle className="h-3 w-3" />
+                        <CheckCircle className="h-3 w-3 mr-1" />
                         Upload complete - OCR processed
                       </Badge>
                     )}
 
-                    {uploadedFile.status === "error" && (
+                    {file.status === "error" && (
                       <Badge variant="destructive" className="text-xs">
-                        <AlertCircle className="h-3 w-3" />
-                        {uploadedFile.error || "Upload failed"}
+                        <AlertCircle className="h-3 w-3 mr-1" />
+                        {file.error || "Upload failed"}
                       </Badge>
                     )}
                   </div>
                 </div>
+
+                {/* Upload Button */}
+                {file.status === "pending" && (
+                  <Button onClick={uploadFile} className="w-full md:w-auto">
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload File
+                  </Button>
+                )}
+
+                {/* Replace File Button (after completion or error) */}
+                {(file.status === "completed" || file.status === "error") && (
+                  <label htmlFor="file-upload">
+                    <Button variant="outline" className="w-full md:w-auto cursor-pointer" type="button">
+                      <Upload className="h-4 w-4 mr-2" />
+                      Upload Another File
+                    </Button>
+                  </label>
+                )}
               </div>
-            </Card>
-          ))}
-        </div>
-      )}
+            </div>
+          </div>
+        )}
+      </Card>
     </div>
   )
 }

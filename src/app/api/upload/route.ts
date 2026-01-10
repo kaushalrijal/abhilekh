@@ -5,6 +5,7 @@ import fs from "fs";
 import { v4 as uuid } from 'uuid'
 import { writeFile } from "fs/promises";
 import { prisma } from "@/lib/prisma";
+import { processDocument } from "@/utils/documentProcessor";
 
 //API to create post
 export async function POST(req: NextRequest) {
@@ -54,16 +55,7 @@ export async function POST(req: NextRequest) {
             }
         })
 
-        //OCR run
-
-
-        //chunk if needed
-
-        //embed the chunks
-
-        //store in vectordb
-
-        //store chunk records in db
+        await processDocument(document.id, file)
 
         return NextResponse.json({
             documentId: document.id,
