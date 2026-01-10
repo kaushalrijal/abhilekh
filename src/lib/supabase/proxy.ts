@@ -59,7 +59,8 @@ export async function updateSession(request: NextRequest) {
       pathname.startsWith(route)
     );
 
-    if (isProtectedApi && !user) {
+    // if (isProtectedApi && !user) {
+    if (pathname !== "/" && !user) {
       // Return 401 for protected API routes without auth
       return NextResponse.json(
         { error: "Unauthorized" },

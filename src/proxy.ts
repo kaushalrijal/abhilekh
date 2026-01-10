@@ -1,5 +1,8 @@
+import { NextRequest } from "next/server";
+import { updateSession } from "./lib/supabase/proxy";
 
-export default async function proxy() {
+export default async function proxy(request: NextRequest) {
+    updateSession(request)
 }
 
 export const config = {

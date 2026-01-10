@@ -12,3 +12,71 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum OCRStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model Profile {
+  id        String   @id @db.Uuid
+  email     String?
+  fullName  String?
+  avatarUrl String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  // organization Organization @relation(fields: [organizationId], references: [id])
+  documents Document[] @relation("UploadedDocuments")
+}
+
+model Document {
+  id           String @id @default(uuid())
+  // organizationId String
+  uploadedById String @db.Uuid
+
+  fileUrl  String
+  fileType String
+  fileName String
+
+  department   String?
+  documentType String?
+
+  ocrStatus OCRStatus @default(PENDING)
+  ocrText   String? // optional: store raw OCR text if needed
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // organization Organization    @relation(fields: [organizationId], references: [id])
+  uploadedBy Profile         @relation("UploadedDocuments", fields: [uploadedById], references: [id])
+  chunks     DocumentChunk[]
+}
+
+model DocumentChunk {
+  id         String @id @default(uuid())
+  documentId String
+
+  chunkIndex Int
+  text       String
+
+  vectorId  String // ID used in Pinecone/Qdrant
+  createdAt DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id])
+
+  @@index([documentId])
+}
+
+model SearchQuery {
+  id             String  @id @default(uuid())
+  organizationId String
+  profileId      String? @db.Uuid
+
+  queryText   String
+  resultCount Int
+
+  createdAt DateTime @default(now())
+}
