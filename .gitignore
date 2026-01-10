@@ -44,3 +44,5 @@ next-env.d.ts
 
 /generated/prisma
 /public/uploads
+
+/generated/prisma
