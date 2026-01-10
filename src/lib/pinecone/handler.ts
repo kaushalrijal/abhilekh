@@ -2,17 +2,19 @@ import { pineconeIndex } from "./client";
 import type { RecordMetadata } from "@pinecone-database/pinecone";
 
 /**
- * Interface for document metadata stored alongside vectors in Pinecone
+ * Interface for document chunk metadata stored alongside vectors in Pinecone
+ * This matches the structure used in documentProcessor.ts
  */
-export interface DocumentMetadata extends RecordMetadata {
+export interface DocumentChunkMetadata extends RecordMetadata {
   documentId: string;
-  userId: string;
-  fileName: string;
-  fileType: string;
-  uploadDate: string;
+  chunkIndex: number;
   text: string;
-  pageNumber?: number;
-  tags?: string[];
+  uploadedById?: string;
+  fileName?: string;
+  fileType?: string;
+  department?: string;
+  documentType?: string;
+  createdAt?: string;
 }
 
 /**
@@ -21,7 +23,7 @@ export interface DocumentMetadata extends RecordMetadata {
 export interface SearchResult {
   id: string;
   score: number;
-  metadata?: DocumentMetadata;
+  metadata?: DocumentChunkMetadata;
 }
 
 /**
@@ -30,39 +32,40 @@ export interface SearchResult {
 export interface VectorData {
   id: string;
   values: number[];
-  metadata: DocumentMetadata;
+  metadata: DocumentChunkMetadata;
 }
 
 /**
- * Upsert a single document vector into Pinecone
+ * Upsert a single document chunk vector into Pinecone
+ * This is called from documentProcessor.ts for each text chunk
  * 
- * @param id - Unique identifier for the vector (typically documentId + pageNumber)
- * @param embedding - Vector embedding array (384 dimensions for multilingual-MiniLM)
- * @param metadata - Document metadata including userId, fileName, text, etc.
+ * @param id - Unique identifier for the vector (typically a UUID)
+ * @param embedding - Vector embedding array (1536 dimensions for text-embedding-3-small)
+ * @param metadata - Document chunk metadata including documentId, chunkIndex, text, etc.
  * @returns Promise that resolves when upsert is complete
  * 
  * @example
  * ```ts
- * await upsertDocument(
- *   "doc123_page1",
- *   embeddings[0],
+ * await upsertDocumentChunk(
+ *   vectorId,
+ *   embedding,
  *   {
- *     documentId: "doc123",
- *     userId: "user456",
+ *     documentId: "doc-uuid",
+ *     chunkIndex: 0,
+ *     text: "This is the first chunk of text...",
+ *     uploadedById: "user-uuid",
  *     fileName: "report.pdf",
  *     fileType: "pdf",
- *     uploadDate: new Date().toISOString(),
- *     text: "Full extracted text from document...",
- *     pageNumber: 1,
- *     tags: ["financial", "quarterly"]
+ *     department: "Finance",
+ *     documentType: "Report"
  *   }
  * );
  * ```
  */
-export async function upsertDocument(
+export async function upsertDocumentChunk(
   id: string,
   embedding: number[],
-  metadata: DocumentMetadata
+  metadata: DocumentChunkMetadata
 ): Promise<void> {
   try {
     await pineconeIndex.upsert([
@@ -73,14 +76,14 @@ export async function upsertDocument(
       },
     ]);
   } catch (error) {
-    console.error("Error upserting document to Pinecone:", error);
-    throw new Error(`Failed to upsert document: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error upserting document chunk to Pinecone:", error);
+    throw new Error(`Failed to upsert document chunk: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
 /**
- * Upsert multiple document vectors into Pinecone in batch
- * Efficiently handles large document uploads with multiple pages/chunks
+ * Upsert multiple document chunk vectors into Pinecone in batch
+ * Efficiently handles documents with many chunks
  * 
  * @param vectors - Array of vector data with IDs, embeddings, and metadata
  * @param batchSize - Number of vectors to upsert per batch (default: 100)
@@ -88,24 +91,23 @@ export async function upsertDocument(
  * 
  * @example
  * ```ts
- * const vectors = pages.map((page, idx) => ({
- *   id: `doc123_page${idx}`,
+ * const vectors = chunks.map((chunk, idx) => ({
+ *   id: vectorIds[idx],
  *   values: embeddings[idx],
  *   metadata: {
- *     documentId: "doc123",
- *     userId: "user456",
+ *     documentId: "doc-uuid",
+ *     chunkIndex: idx,
+ *     text: chunk,
+ *     uploadedById: "user-uuid",
  *     fileName: "manual.pdf",
- *     fileType: "pdf",
- *     uploadDate: new Date().toISOString(),
- *     text: page.text,
- *     pageNumber: idx + 1
+ *     fileType: "pdf"
  *   }
  * }));
  * 
- * await batchUpsertDocuments(vectors);
+ * await batchUpsertDocumentChunks(vectors);
  * ```
  */
-export async function batchUpsertDocuments(
+export async function batchUpsertDocumentChunks(
   vectors: VectorData[],
   batchSize: number = 100
 ): Promise<void> {
@@ -116,38 +118,40 @@ export async function batchUpsertDocuments(
       await pineconeIndex.upsert(batch);
     }
   } catch (error) {
-    console.error("Error batch upserting documents to Pinecone:", error);
-    throw new Error(`Failed to batch upsert documents: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error batch upserting document chunks to Pinecone:", error);
+    throw new Error(`Failed to batch upsert document chunks: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
 /**
- * Search for similar documents using semantic vector similarity
+ * Search for similar document chunks using semantic vector similarity
+ * This is the main search function used for finding relevant documents
  * 
  * @param queryEmbedding - Vector embedding of the search query
  * @param topK - Number of top results to return (default: 10)
- * @param filter - Optional metadata filter (e.g., { userId: "user123" })
+ * @param filter - Optional metadata filter (e.g., { uploadedById: "user-uuid", department: "Finance" })
  * @param includeMetadata - Whether to include metadata in results (default: true)
  * @returns Array of search results with scores and metadata
  * 
  * @example
  * ```ts
- * // Get embedding for search query from backend
- * const queryEmbedding = await getEmbedding("financial report Q4");
+ * // Get embedding for search query
+ * const queryEmbedding = await embedText("financial report Q4");
  * 
- * // Search documents for specific user
- * const results = await searchDocuments(
+ * // Search document chunks for specific user and department
+ * const results = await searchDocumentChunks(
  *   queryEmbedding,
  *   5,
- *   { userId: "user456" }
+ *   { uploadedById: "user-uuid", department: "Finance" }
  * );
  * 
  * results.forEach(result => {
- *   console.log(`${result.metadata?.fileName}: ${result.score}`);
+ *   console.log(`${result.metadata?.fileName} (chunk ${result.metadata?.chunkIndex}): ${result.score}`);
+ *   console.log(`Text: ${result.metadata?.text}`);
  * });
  * ```
  */
-export async function searchDocuments(
+export async function searchDocumentChunks(
   queryEmbedding: number[],
   topK: number = 10,
   filter?: Record<string, any>,
@@ -164,152 +168,182 @@ export async function searchDocuments(
     return queryResponse.matches.map((match) => ({
       id: match.id,
       score: match.score || 0,
-      metadata: match.metadata as DocumentMetadata | undefined,
+      metadata: match.metadata as DocumentChunkMetadata | undefined,
     }));
   } catch (error) {
-    console.error("Error searching documents in Pinecone:", error);
-    throw new Error(`Failed to search documents: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error searching document chunks in Pinecone:", error);
+    throw new Error(`Failed to search document chunks: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
 /**
- * Search documents with automatic filtering by user ID
+ * Search document chunks with automatic filtering by user ID
  * Convenience method for user-specific searches
  * 
  * @param queryEmbedding - Vector embedding of the search query
- * @param userId - User ID to filter results
+ * @param uploadedById - User ID to filter results
  * @param topK - Number of top results to return (default: 10)
  * @returns Array of search results filtered by user
  * 
  * @example
  * ```ts
- * const results = await searchDocumentsByUser(
+ * const results = await searchDocumentChunksByUser(
  *   queryEmbedding,
- *   "user456",
+ *   "user-uuid",
  *   5
  * );
  * ```
  */
-export async function searchDocumentsByUser(
+export async function searchDocumentChunksByUser(
   queryEmbedding: number[],
-  userId: string,
+  uploadedById: string,
   topK: number = 10
 ): Promise<SearchResult[]> {
-  return searchDocuments(queryEmbedding, topK, { userId });
+  return searchDocumentChunks(queryEmbedding, topK, { uploadedById });
 }
 
 /**
- * Search documents by tag(s)
+ * Search document chunks by department
  * 
  * @param queryEmbedding - Vector embedding of the search query
- * @param tags - Single tag or array of tags to filter by
+ * @param department - Department to filter by
  * @param topK - Number of top results to return (default: 10)
- * @returns Array of search results filtered by tags
+ * @returns Array of search results filtered by department
  * 
  * @example
  * ```ts
- * const results = await searchDocumentsByTag(
+ * const results = await searchDocumentChunksByDepartment(
  *   queryEmbedding,
- *   ["financial", "quarterly"],
+ *   "Finance",
  *   10
  * );
  * ```
  */
-export async function searchDocumentsByTag(
+export async function searchDocumentChunksByDepartment(
   queryEmbedding: number[],
-  tags: string | string[],
+  department: string,
   topK: number = 10
 ): Promise<SearchResult[]> {
-  const tagArray = Array.isArray(tags) ? tags : [tags];
-  return searchDocuments(queryEmbedding, topK, { tags: { $in: tagArray } });
+  return searchDocumentChunks(queryEmbedding, topK, { department });
 }
 
 /**
- * Delete a single document vector from Pinecone
+ * Search document chunks by document type
  * 
- * @param id - ID of the vector to delete
+ * @param queryEmbedding - Vector embedding of the search query
+ * @param documentType - Document type to filter by (e.g., "Invoice", "Report", "Contract")
+ * @param topK - Number of top results to return (default: 10)
+ * @returns Array of search results filtered by document type
+ * 
+ * @example
+ * ```ts
+ * const results = await searchDocumentChunksByType(
+ *   queryEmbedding,
+ *   "Invoice",
+ *   10
+ * );
+ * ```
+ */
+export async function searchDocumentChunksByType(
+  queryEmbedding: number[],
+  documentType: string,
+  topK: number = 10
+): Promise<SearchResult[]> {
+  return searchDocumentChunks(queryEmbedding, topK, { documentType });
+}
+
+/**
+ * Delete a single document chunk vector from Pinecone
+ * 
+ * @param vectorId - ID of the vector to delete (stored in DocumentChunk.vectorId)
  * @returns Promise that resolves when deletion is complete
  * 
  * @example
  * ```ts
- * await deleteDocument("doc123_page1");
+ * await deleteDocumentChunk("vector-uuid");
  * ```
  */
-export async function deleteDocument(id: string): Promise<void> {
+export async function deleteDocumentChunk(vectorId: string): Promise<void> {
   try {
-    await pineconeIndex.deleteOne(id);
+    await pineconeIndex.deleteOne(vectorId);
   } catch (error) {
-    console.error("Error deleting document from Pinecone:", error);
-    throw new Error(`Failed to delete document: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error deleting document chunk from Pinecone:", error);
+    throw new Error(`Failed to delete document chunk: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
 /**
- * Delete multiple document vectors from Pinecone
+ * Delete multiple document chunk vectors from Pinecone
  * 
- * @param ids - Array of vector IDs to delete
+ * @param vectorIds - Array of vector IDs to delete
  * @returns Promise that resolves when all deletions are complete
  * 
  * @example
  * ```ts
- * // Delete all pages of a document
- * const pageIds = ["doc123_page1", "doc123_page2", "doc123_page3"];
- * await deleteDocuments(pageIds);
+ * // Delete all chunks of a document
+ * const chunks = await prisma.documentChunk.findMany({
+ *   where: { documentId: "doc-uuid" }
+ * });
+ * const vectorIds = chunks.map(c => c.vectorId);
+ * await deleteDocumentChunks(vectorIds);
  * ```
  */
-export async function deleteDocuments(ids: string[]): Promise<void> {
+export async function deleteDocumentChunks(vectorIds: string[]): Promise<void> {
   try {
-    await pineconeIndex.deleteMany(ids);
+    await pineconeIndex.deleteMany(vectorIds);
   } catch (error) {
-    console.error("Error deleting documents from Pinecone:", error);
-    throw new Error(`Failed to delete documents: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error deleting document chunks from Pinecone:", error);
+    throw new Error(`Failed to delete document chunks: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
 /**
- * Delete all vectors for a specific document (all pages/chunks)
- * Uses metadata filter to find and delete all vectors for a documentId
+ * Delete all chunk vectors for a specific document (all chunks)
+ * Uses metadata filter to find and delete all chunks for a documentId
  * 
- * @param documentId - Document ID to delete all vectors for
+ * @param documentId - Document ID to delete all chunk vectors for
  * @returns Promise that resolves when deletion is complete
  * 
  * @example
  * ```ts
- * await deleteDocumentById("doc123");
+ * // When deleting a document from the database
+ * await deleteAllDocumentChunks("doc-uuid");
+ * await prisma.documentChunk.deleteMany({ where: { documentId: "doc-uuid" } });
+ * await prisma.document.delete({ where: { id: "doc-uuid" } });
  * ```
  */
-export async function deleteDocumentById(documentId: string): Promise<void> {
+export async function deleteAllDocumentChunks(documentId: string): Promise<void> {
   try {
     await pineconeIndex.deleteMany({
       filter: { documentId },
     });
   } catch (error) {
-    console.error("Error deleting document by ID from Pinecone:", error);
-    throw new Error(`Failed to delete document by ID: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error deleting all document chunks from Pinecone:", error);
+    throw new Error(`Failed to delete all document chunks: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
 /**
- * Delete all vectors for a specific user
- * WARNING: This deletes all document vectors associated with the user
+ * Delete all chunk vectors for a specific user
+ * WARNING: This deletes all document chunk vectors uploaded by the user
  * 
- * @param userId - User ID to delete all vectors for
+ * @param uploadedById - User ID to delete all chunk vectors for
  * @returns Promise that resolves when deletion is complete
  * 
  * @example
  * ```ts
  * // When user deletes their account
- * await deleteUserDocuments("user456");
+ * await deleteAllUserDocumentChunks("user-uuid");
  * ```
  */
-export async function deleteUserDocuments(userId: string): Promise<void> {
+export async function deleteAllUserDocumentChunks(uploadedById: string): Promise<void> {
   try {
     await pineconeIndex.deleteMany({
-      filter: { userId },
+      filter: { uploadedById },
     });
   } catch (error) {
-    console.error("Error deleting user documents from Pinecone:", error);
-    throw new Error(`Failed to delete user documents: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error deleting user document chunks from Pinecone:", error);
+    throw new Error(`Failed to delete user document chunks: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
@@ -336,31 +370,33 @@ export async function fetchVectors(ids: string[]): Promise<Record<string, any>> 
 }
 
 /**
- * Update metadata for an existing vector without changing the embedding
+ * Update metadata for an existing chunk vector without changing the embedding
+ * Useful for updating department, documentType, or other metadata fields
  * 
- * @param id - Vector ID to update
+ * @param vectorId - Vector ID to update
  * @param metadata - New metadata to set (will merge with existing)
  * @returns Promise that resolves when update is complete
  * 
  * @example
  * ```ts
- * await updateDocumentMetadata("doc123_page1", {
- *   tags: ["financial", "quarterly", "reviewed"]
+ * await updateDocumentChunkMetadata("vector-uuid", {
+ *   department: "Finance",
+ *   documentType: "Invoice"
  * });
  * ```
  */
-export async function updateDocumentMetadata(
-  id: string,
-  metadata: Partial<DocumentMetadata>
+export async function updateDocumentChunkMetadata(
+  vectorId: string,
+  metadata: Partial<DocumentChunkMetadata>
 ): Promise<void> {
   try {
     await pineconeIndex.update({
-      id,
+      id: vectorId,
       metadata,
     });
   } catch (error) {
-    console.error("Error updating document metadata in Pinecone:", error);
-    throw new Error(`Failed to update document metadata: ${error instanceof Error ? error.message : "Unknown error"}`);
+    console.error("Error updating document chunk metadata in Pinecone:", error);
+    throw new Error(`Failed to update document chunk metadata: ${error instanceof Error ? error.message : "Unknown error"}`);
   }
 }
 
@@ -388,21 +424,21 @@ export async function getIndexStats(): Promise<any> {
 
 /**
  * List vectors with pagination using metadata filter
- * Useful for getting all vectors for a user or document
+ * Useful for getting all chunk vectors for a user or document
  * 
- * @param filter - Metadata filter (e.g., { userId: "user123" })
+ * @param filter - Metadata filter (e.g., { uploadedById: "user-uuid", department: "Finance" })
  * @param limit - Maximum number of results to return (default: 100)
  * @param paginationToken - Token for pagination (from previous response)
  * @returns Promise with vectors and pagination token
  * 
  * @example
  * ```ts
- * // Get all user documents with pagination
+ * // Get all user document chunks with pagination
  * let paginationToken: string | undefined;
  * let allVectors: any[] = [];
  * 
  * do {
- *   const result = await listVectors({ userId: "user456" }, 100, paginationToken);
+ *   const result = await listVectors({ uploadedById: "user-uuid" }, 100, paginationToken);
  *   allVectors = [...allVectors, ...result.vectors];
  *   paginationToken = result.paginationToken;
  * } while (paginationToken);
@@ -431,45 +467,31 @@ export async function listVectors(
 }
 
 /**
- * Helper function to generate a unique vector ID
- * Combines documentId with page/chunk number
+ * List all chunk vectors for a specific document with pagination
+ * Convenience method for getting all chunks of a document
  * 
- * @param documentId - Base document identifier
- * @param pageNumber - Page or chunk number (optional)
- * @returns Unique vector ID string
+ * @param documentId - Document ID to get chunks for
+ * @param limit - Maximum number of results per page (default: 100)
+ * @returns Array of all chunk vectors for the document
  * 
  * @example
  * ```ts
- * const vectorId = generateVectorId("doc123", 1); // "doc123_page1"
- * const vectorId = generateVectorId("doc123"); // "doc123"
+ * const chunks = await listDocumentChunks("doc-uuid");
+ * console.log(`Document has ${chunks.length} chunks`);
  * ```
  */
-export function generateVectorId(documentId: string, pageNumber?: number): string {
-  if (pageNumber !== undefined) {
-    return `${documentId}_page${pageNumber}`;
-  }
-  return documentId;
-}
+export async function listDocumentChunks(
+  documentId: string,
+  limit: number = 100
+): Promise<any[]> {
+  const allVectors: any[] = [];
+  let paginationToken: string | undefined;
 
-/**
- * Helper function to parse vector ID back to document ID and page number
- * 
- * @param vectorId - Vector ID to parse
- * @returns Object with documentId and optional pageNumber
- * 
- * @example
- * ```ts
- * const { documentId, pageNumber } = parseVectorId("doc123_page5");
- * // { documentId: "doc123", pageNumber: 5 }
- * ```
- */
-export function parseVectorId(vectorId: string): { documentId: string; pageNumber?: number } {
-  const match = vectorId.match(/^(.+)_page(\d+)$/);
-  if (match) {
-    return {
-      documentId: match[1],
-      pageNumber: parseInt(match[2], 10),
-    };
-  }
-  return { documentId: vectorId };
+  do {
+    const result = await listVectors({ documentId }, limit, paginationToken);
+    allVectors.push(...result.vectors);
+    paginationToken = result.paginationToken;
+  } while (paginationToken);
+
+  return allVectors;
 }
