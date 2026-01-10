@@ -148,9 +148,8 @@ export function UploadZone() {
           </h3>
           <p className="mb-4 text-sm text-muted-foreground">Drag and drop files or click to browse</p>
           <p className="text-xs text-muted-foreground">Supports PDF and image files (JPG, PNG)</p>
-          <Button type="button" className="mt-6">
-            Select Files
-          </Button>
+          
+            <span className="bg-blue-500 block text-white px-3 py-1 rounded mt-1">  Select Files</span>
         </label>
       </Card>
 
