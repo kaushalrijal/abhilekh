@@ -107,7 +107,7 @@ async def ocr_endpoint(file: UploadFile = File(...)):
             for image in images:
                 text = pytesseract.image_to_string(
                     image,
-                    lang='nep',
+                    lang='nep+eng',
                     config='--psm 6'
                 )
                 extracted_texts.append(text)
@@ -118,7 +118,7 @@ async def ocr_endpoint(file: UploadFile = File(...)):
             image = Image.open(temp_file)
             final_text = pytesseract.image_to_string(
                 image,
-                lang='nep',
+                lang='nep+eng',
                 config='--psm 6'
             )
         
