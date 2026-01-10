@@ -6,26 +6,33 @@ A FastAPI backend providing Nepali OCR and multilingual text embedding services.
 
 - Python 3.10 or higher
 - Tesseract OCR with Nepali language pack installed
+- Poppler (for PDF processing)
 
-### Install Tesseract (macOS)
+### Install Tesseract & Poppler (macOS)
 
 ```bash
 brew install tesseract
 brew install tesseract-lang  # Includes Nepali (nep) language pack
+brew install poppler          # Required for PDF processing
 ```
 
-### Install Tesseract (Linux - Ubuntu/Debian)
+### Install Tesseract & Poppler (Linux - Ubuntu/Debian)
 
 ```bash
 sudo apt-get update
-sudo apt-get install tesseract-ocr tesseract-ocr-nep
+sudo apt-get install tesseract-ocr tesseract-ocr-nep poppler-utils
 ```
 
-### Verify Tesseract Installation
+### Verify Installation
 
 ```bash
+# Check Tesseract
 tesseract --list-langs
-# Should show 'nep' in the list
+# Should show 'nep' and 'eng' in the list
+
+# Check Poppler
+pdftoppm -v
+# Should show version info
 ```
 
 ## Setup
@@ -83,7 +90,7 @@ Returns API status and available endpoints.
 POST /ocr
 ```
 
-Extract text from images or PDFs using Tesseract OCR with Nepali language support.
+Extract text from images or PDFs using Tesseract OCR with Nepali and English language support.
 
 **Request:**
 - Method: POST
@@ -182,11 +189,12 @@ backend/
 
 ## Technical Details
 
-- **OCR Engine:** Tesseract with Nepali language pack (nep)
+- **OCR Engine:** Tesseract with Nepali + English language packs (nep+eng)
 - **OCR Mode:** --psm 6 (Assume a single uniform block of text)
+- **PDF Processing:** Poppler (via pdf2image)
 - **Embedding Model:** sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 - **Embedding Dimension:** 384
-- **Supported Languages:** Multilingual (115+ languages including Nepali)
+- **Supported Languages:** Multilingual (115+ languages including Nepali and English)
 
 ## Troubleshooting
 
@@ -209,6 +217,18 @@ brew install tesseract-lang
 
 # Linux
 sudo apt-get install tesseract-ocr-nep
+```
+
+### PDF processing errors
+
+Make sure Poppler is installed:
+
+```bash
+# macOS
+brew install poppler
+
+# Linux
+sudo apt-get install poppler-utils
 ```
 
 ### Port already in use
@@ -238,7 +258,3 @@ For production deployment:
 6. Set up proper logging
 7. Use a production ASGI server (gunicorn + uvicorn)
 8. Add monitoring and health checks
-
-## License
-
-MIT
