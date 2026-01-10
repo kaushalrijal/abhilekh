@@ -31,7 +31,9 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
-.env*
+.env*.local
+.env
+.env*.migrate
 
 # vercel
 .vercel
@@ -43,3 +45,7 @@ next-env.d.ts
 #python
 # virtual environment
 **/env/
+/generated/prisma
+/public/uploads
+
+/generated/prisma
