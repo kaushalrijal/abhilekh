@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Rubik } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
-import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
 
 const defaultUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
@@ -15,10 +13,10 @@ export const metadata: Metadata = {
   description: "Post recommendation system using embeddings",
 };
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const rubik = Rubik({
+  variable: "--font-rubik",
   display: "swap",
-  subsets: [ "latin" ],
+  subsets: ["latin"],
 });
 
 export default function RootLayout({
@@ -28,7 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
+      <body className={`${rubik.className} antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -36,9 +34,8 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <div className="min-h-screen flex flex-col">
-            <Navbar />
             <main className="flex-1">{children}</main>
-            <Footer />
+
           </div>
         </ThemeProvider>
       </body>
