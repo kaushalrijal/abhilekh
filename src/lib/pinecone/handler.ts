@@ -1,3 +1,4 @@
+import { index } from "@/utils/embeddings";
 import { pineconeIndex } from "./client";
 import type { RecordMetadata, RecordMetadataValue } from "@pinecone-database/pinecone";
 
@@ -76,7 +77,7 @@ export async function upsertDocumentChunk(
   try {
     // Filter out undefined values to match Pinecone's RecordMetadata type
     const cleanMetadata: RecordMetadata = Object.fromEntries(
-      Object.entries(metadata).filter(([_, value]) => value !== undefined)
+      Object.entries(metadata).filter(([ _, value ]) => value !== undefined)
     ) as RecordMetadata;
 
     await pineconeIndex.upsert([
@@ -129,7 +130,7 @@ export async function batchUpsertDocumentChunks(
         ...vector,
         // Filter out undefined values from metadata
         metadata: Object.fromEntries(
-          Object.entries(vector.metadata).filter(([_, value]) => value !== undefined)
+          Object.entries(vector.metadata).filter(([ _, value ]) => value !== undefined)
         ) as RecordMetadata,
       }));
       await pineconeIndex.upsert(batch);
@@ -175,7 +176,7 @@ export async function searchDocumentChunks(
   includeMetadata: boolean = true
 ): Promise<SearchResult[]> {
   try {
-    const queryResponse = await pineconeIndex.query({
+    const queryResponse = await index.query({
       vector: queryEmbedding,
       topK,
       filter,
@@ -409,7 +410,7 @@ export async function updateDocumentChunkMetadata(
   try {
     // Filter out undefined values to match Pinecone's RecordMetadata type
     const cleanMetadata: RecordMetadata = Object.fromEntries(
-      Object.entries(metadata).filter(([_, value]) => value !== undefined)
+      Object.entries(metadata).filter(([ _, value ]) => value !== undefined)
     ) as RecordMetadata;
 
     await pineconeIndex.update({

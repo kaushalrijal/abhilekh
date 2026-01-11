@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Get search stats
-    const [totalSearches, recentSearches] = await Promise.all([
+    const [ totalSearches, recentSearches ] = await Promise.all([
       prisma.searchQuery.count({
         where: { profileId: user.id },
       }),
@@ -79,7 +79,6 @@ export async function GET(request: NextRequest) {
         fileType: true,
         ocrStatus: true,
         createdAt: true,
-        department: true,
         documentType: true,
       },
     });
@@ -111,8 +110,8 @@ export async function GET(request: NextRequest) {
       previousDocuments > 0
         ? ((recentDocuments - previousDocuments) / previousDocuments) * 100
         : recentDocuments > 0
-        ? 100
-        : 0;
+          ? 100
+          : 0;
 
     return NextResponse.json({
       documents: {
@@ -130,9 +129,9 @@ export async function GET(request: NextRequest) {
       recentActivity,
       pinecone: pineconeStats
         ? {
-            totalVectors: pineconeStats.totalRecordCount || 0,
-            dimension: pineconeStats.dimension || 384,
-          }
+          totalVectors: pineconeStats.totalRecordCount || 0,
+          dimension: pineconeStats.dimension || 384,
+        }
         : null,
     });
   } catch (error) {
