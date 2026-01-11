@@ -189,17 +189,3 @@ export default function DashboardPage() {
     </div>
   )
 }
-                  <span className="text-sm text-muted-foreground">Storage</span>
-                  <Badge variant="default" className="bg-success/10 text-success hover:bg-success/10">
-                    <span className="h-2 w-2 rounded-full bg-success mr-1.5" />
-                    Operational
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </main>
-    </div>
-  )
-}
