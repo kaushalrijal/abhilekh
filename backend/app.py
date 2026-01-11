@@ -35,7 +35,14 @@ def get_embedding_model():
     """Lazy load the embedding model"""
     global embedding_model
     if embedding_model is None:
-        embedding_model = SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2')
+        # embedding_model = SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2')
+        embedding_model = SentenceTransformer('sentence-transformers/LaBSE') # better model for nepali and english with higher dimensions
+
+        # embedding_model = SentenceTransformer(
+        #     "/Users/mac/Documents/Code/Hackathons/taranga-1.0-software-hackathon__SegFault/backend/LaBSE",
+        #     device="cpu"
+        # )
+
     return embedding_model
 
 
