@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, Upload, LayoutDashboard, Moon, Sun } from "lucide-react"
+import { Search, Upload, LayoutDashboard, Moon, Sun,FileText } from "lucide-react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
