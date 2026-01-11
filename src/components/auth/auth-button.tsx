@@ -3,9 +3,12 @@ import { Button } from "../ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "./logout-button";
 
-export async function AuthButton() {
-  const supabase = await createClient();
+interface AuthButtonProps {
+  showDashboardLink?: boolean;
+}
 
+export async function AuthButton({ showDashboardLink = true }: AuthButtonProps) {
+  const supabase = await createClient();
   // You can also use getUser() which will be slower.
   const { data } = await supabase.auth.getClaims();
 
@@ -13,7 +16,12 @@ export async function AuthButton() {
 
   return user ? (
     <div className="flex items-center gap-4">
-      Hey, {user.email}!
+      Hey, {user.email?.split('@')[0]}
+      {showDashboardLink && (
+        <Button asChild size="sm" variant={"outline"}>
+          <Link href="/dashboard">Go to Dashboard</Link>
+        </Button>
+      )}
       <LogoutButton />
     </div>
   ) : (
