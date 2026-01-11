@@ -61,14 +61,14 @@ export default function ChatPage() {
       const [ content, sourceIds ] = searchData.split("<<source>>");
       // setSource(sourceId);
       console.log(sourceIds)
-      const sources = sourceIds.split(",")?.map(sourceId => sourceId.trim())
+      const sources = sourceIds?.split(",")?.map(sourceId => sourceId.trim().replace(":", ""))
 
       const assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
         content,
         timestamp: new Date(),
-        sourceIds: sources.length > 0 ? sources : undefined,
+        sourceIds: sources?.length > 0 ? sources : undefined,
       }
 
       setMessages((prev) => [ ...prev, assistantMessage ])
@@ -193,8 +193,8 @@ export default function ChatPage() {
                         {message.sourceIds && message.sourceIds.length > 0 && (
                           <div className="w-full space-y-2 flex gap-2">
                             {message.sourceIds.map((source, idx) => (
-                              <Link href={`/document/${source}`}>
-                                <Card key={idx} className="px-3 py-1 bg-accent/50 rounded-full text-xs font-semibold">
+                              <Link key={idx} href={`/document/${source}`}>
+                                <Card className="px-3 py-1 bg-accent/50 rounded-full text-xs font-semibold">
                                   Source {idx + 1}
                                 </Card>
                               </Link>
@@ -240,7 +240,7 @@ export default function ChatPage() {
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Ask a question about your documents... (Press Enter to send, Shift+Enter for new line)"
-                    className="min-h-[60px] max-h-[200px] resize-none"
+                    className="min-h-15 max-h-50 resize-none"
                     rows={2}
                   />
                 </div>

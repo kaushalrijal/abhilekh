@@ -7,7 +7,7 @@ const embedder = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2')
 
 // Initialize Pinecone
 const pc = new Pinecone({ apiKey: process.env.PINECONE_API_KEY || "" });
-export const index = pc.index('taranga');
+export const index = pc.index(process.env.PINECONE_INDEX_NAME || "chari");
 
 // Function to create embeddings
 export async function createEmbedding(text: string) {
