@@ -131,6 +131,21 @@ export async function DELETE(
       // Continue with DB deletion even if Pinecone fails
     }
 
+    // Delete file from UploadThing if it exists
+    try {
+      if (document.fileUrl && document.fileUrl.includes("utfs.io")) {
+        const fileKey = document.fileUrl.split("/").pop();
+        if (fileKey) {
+            const { UTApi } = await import("uploadthing/server");
+            const utapi = new UTApi();
+            await utapi.deleteFiles(fileKey);
+            console.log("Deleted file from UploadThing:", fileKey);
+        }
+      }
+    } catch (error) {
+       console.error("UploadThing deletion error:", error);
+    }
+
     // Delete chunks from database
     await prisma.documentChunk.deleteMany({
       where: { documentId: id },

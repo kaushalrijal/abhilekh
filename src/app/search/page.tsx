@@ -64,6 +64,7 @@ export function SearchContent() {
       }
 
       const data = await response.json()
+      console.log(data)
       setResults(data.results || [])
     } catch (err) {
       console.error("Search error:", err)

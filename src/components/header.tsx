@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, Upload, LayoutDashboard, Moon, Sun, FileText } from "lucide-react"
+import { Search, Upload, LayoutDashboard, Moon, Sun, FileText, MessageCircle } from "lucide-react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -12,6 +12,7 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Search", href: "/search", icon: Search },
   { name: "Documents", href: "/documents", icon: FileText },
+  { name: "Chat", href: "/chat", icon: MessageCircle },
   { name: "Upload", href: "/upload", icon: Upload },
 ]
 

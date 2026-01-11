@@ -332,7 +332,7 @@ export async function deleteDocumentChunks(vectorIds: string[]): Promise<void> {
 export async function deleteAllDocumentChunks(documentId: string): Promise<void> {
   try {
     await pineconeIndex.deleteMany({
-      filter: { documentId },
+      filter: { documentId: { $eq: documentId } },
     });
   } catch (error) {
     console.error("Error deleting all document chunks from Pinecone:", error);
