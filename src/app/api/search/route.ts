@@ -17,7 +17,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
-import { embedText } from "@/utils/embeddings";
+import { createEmbedding } from "@/utils/embeddings";
 import { searchDocumentChunks, type SearchResult } from "@/lib/pinecone/handler";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -194,7 +194,7 @@ function groupResultsByDocument(
     }
 
     const documentData = documentMap.get(documentId)!;
-    
+
     // Update best score if this chunk has a higher score
     if (result.score && result.score > documentData.bestScore) {
       documentData.bestScore = result.score;
@@ -387,7 +387,7 @@ export async function POST(request: NextRequest) {
     // Step 3: Generate embedding for search query
     let queryEmbedding: number[];
     try {
-      queryEmbedding = await embedText(query.trim());
+      queryEmbedding = await createEmbedding(query);
     } catch (error) {
       console.error("[Search] Failed to generate embedding:", error);
       return NextResponse.json<ErrorResponse>(
@@ -417,6 +417,7 @@ export async function POST(request: NextRequest) {
 
     // Step 5: Group results by document
     const documentMap = groupResultsByDocument(searchResults);
+    console.log(searchResults)
 
     // Step 6: Enrich with database metadata
     const results = await enrichResultsWithDatabaseMetadata(documentMap, user.id);

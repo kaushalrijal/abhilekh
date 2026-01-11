@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma"
 import { chunkText } from "./chunk"
 import { runOCR } from "./ocr"
-import { embedTexts } from "./embeddings"
-import { storeVector } from "./vectorDb"
+import { storeParagraph } from "./embeddings"
+// import { storeVector } from "./vectorDb"
 import type { DocumentChunkMetadata } from "@/lib/pinecone/handler"
 import { summarizeOCRText } from "./summarizer"
 import { DocumentType } from "generated/prisma/enums"
@@ -43,7 +43,7 @@ export async function processDocument(documentId: string, file: File) {
         }
 
         // Chunk the text
-        const chunks = chunkText(summarizedText)
+        const chunks = await chunkText(summarizedText)
         console.log(`[DocProcessor] Text split into ${chunks.length} chunks`)
 
         if (chunks.length === 0) {
@@ -52,8 +52,8 @@ export async function processDocument(documentId: string, file: File) {
 
         // Generate embeddings for all chunks in batch (more efficient)
         console.log(`[DocProcessor] Generating embeddings for ${chunks.length} chunks...`)
-        const vectors = await embedTexts(chunks)
-        console.log(`[DocProcessor] Generated ${vectors.length} embeddings`)
+        // const vectors = await embedTexts(chunks)
+        // console.log(`[DocProcessor] Generated ${vectors.length} embeddings`)
 
         // Store each chunk with its embedding in Pinecone and database
         for (let i = 0; i < chunks.length; i++) {
@@ -70,7 +70,7 @@ export async function processDocument(documentId: string, file: File) {
             }
 
             // Store vector in Pinecone with full metadata
-            const vectorId = await storeVector(vectors[ i ], metadata)
+            await storeParagraph(documentId, chunks[ i ], metadata)
 
             // Store chunk record in database
             await prisma.documentChunk.create({
@@ -78,7 +78,7 @@ export async function processDocument(documentId: string, file: File) {
                     documentId,
                     chunkIndex: i,
                     text: chunks[ i ],
-                    vectorId
+                    vectorId: documentId
                 }
             })
         }
