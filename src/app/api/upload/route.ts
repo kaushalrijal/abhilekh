@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
 
         // Process document asynchronously
         // summarizeOCRText("Hello")
-        processDocument(document.id, file).catch((error) => {
+        await processDocument(document.id, file).catch((error) => {
             console.error("Document processing error:", error)
         })
 

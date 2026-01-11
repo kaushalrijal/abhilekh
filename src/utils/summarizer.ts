@@ -20,6 +20,7 @@ If the document is in Nepali or mixed language, fully understand and internally 
 Summary objective
 Produce a single continuous summary that captures the entire document in as much detail as possible.
 This is not a short summary. It must preserve:
+What is the document about, its type and its synonyms.
 
 All important facts
 
