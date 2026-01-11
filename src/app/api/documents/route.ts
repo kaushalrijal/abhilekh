@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { processDocument } from "@/utils/documentProcessor";
 import { prisma } from "@/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
+import { DocumentType } from "generated/prisma/enums";
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get("file") as File;
     const department = formData.get("department") as string | null;
-    const documentType = formData.get("documentType") as string | null;
+    const documentType = formData.get("documentType") as DocumentType | null;
 
     if (!file) {
       return NextResponse.json(
@@ -86,15 +87,15 @@ export async function POST(request: NextRequest) {
         fileUrl: publicUrl,
         fileType: file.type,
         fileName: file.name,
-        department: department || null,
-        documentType: documentType || null,
+        // department: department || null,
+        documentType: documentType || undefined,
         ocrStatus: "PENDING",
       },
     });
 
     // Process document asynchronously (OCR → Chunking → Embedding → Pinecone)
     // Don't await - let it process in background
-    processDocument(document.id, file).catch((error) => {
+    await processDocument(document.id, file).catch((error) => {
       console.error("Document processing error:", error);
       // Update status to FAILED
       prisma.document
@@ -151,16 +152,14 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     // Build where clause
-    const where: any = {
-      uploadedById: user.id,
-    };
+    const where: any = {};
 
     if (department) where.department = department;
     if (documentType) where.documentType = documentType;
     if (status) where.ocrStatus = status;
 
     // Get documents
-    const [documents, total] = await Promise.all([
+    const [ documents, total ] = await Promise.all([
       prisma.document.findMany({
         where,
         skip,
