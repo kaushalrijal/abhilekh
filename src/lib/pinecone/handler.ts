@@ -4,8 +4,14 @@ import type { RecordMetadata, RecordMetadataValue } from "@pinecone-database/pin
 /**
  * Interface for document chunk metadata stored alongside vectors in Pinecone
  * This matches the structure used in documentProcessor.ts
+ * 
+ * All fields must be valid RecordMetadataValue types (string, number, boolean, or arrays).
+ * Optional fields can be omitted when creating metadata objects.
+ * 
+ * Note: When passing to Pinecone, undefined values are automatically filtered out.
+ * This interface is compatible with RecordMetadata by filtering undefined values at runtime.
  */
-export interface DocumentChunkMetadata extends Record<string, RecordMetadataValue> {
+export interface DocumentChunkMetadata {
   documentId: string;
   chunkIndex: number;
   text: string;
@@ -68,11 +74,16 @@ export async function upsertDocumentChunk(
   metadata: DocumentChunkMetadata
 ): Promise<void> {
   try {
+    // Filter out undefined values to match Pinecone's RecordMetadata type
+    const cleanMetadata: RecordMetadata = Object.fromEntries(
+      Object.entries(metadata).filter(([_, value]) => value !== undefined)
+    ) as RecordMetadata;
+
     await pineconeIndex.upsert([
       {
         id,
         values: embedding,
-        metadata,
+        metadata: cleanMetadata,
       },
     ]);
   } catch (error) {
@@ -114,7 +125,13 @@ export async function batchUpsertDocumentChunks(
   try {
     // Process in batches to avoid rate limits
     for (let i = 0; i < vectors.length; i += batchSize) {
-      const batch = vectors.slice(i, i + batchSize);
+      const batch = vectors.slice(i, i + batchSize).map((vector) => ({
+        ...vector,
+        // Filter out undefined values from metadata
+        metadata: Object.fromEntries(
+          Object.entries(vector.metadata).filter(([_, value]) => value !== undefined)
+        ) as RecordMetadata,
+      }));
       await pineconeIndex.upsert(batch);
     }
   } catch (error) {
@@ -390,9 +407,14 @@ export async function updateDocumentChunkMetadata(
   metadata: Partial<DocumentChunkMetadata>
 ): Promise<void> {
   try {
+    // Filter out undefined values to match Pinecone's RecordMetadata type
+    const cleanMetadata: RecordMetadata = Object.fromEntries(
+      Object.entries(metadata).filter(([_, value]) => value !== undefined)
+    ) as RecordMetadata;
+
     await pineconeIndex.update({
       id: vectorId,
-      metadata,
+      metadata: cleanMetadata,
     });
   } catch (error) {
     console.error("Error updating document chunk metadata in Pinecone:", error);

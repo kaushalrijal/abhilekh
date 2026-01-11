@@ -5,6 +5,9 @@ import { embedTexts } from "./embeddings"
 import { storeVector } from "./vectorDb"
 import type { DocumentChunkMetadata } from "@/lib/pinecone/handler"
 import { summarizeOCRText } from "./summarizer"
+import { DocumentType } from "generated/prisma/enums"
+
+const DOCUMENT_TYPE = [ "DOCUMENT", "IDENTITY", "FINANCIAL", "LEGAL", "CONTRACT", "OTHER" ];
 
 export async function processDocument(documentId: string, file: File) {
     await prisma.document.update({
@@ -29,9 +32,11 @@ export async function processDocument(documentId: string, file: File) {
             throw new Error("No text extracted from document")
         }
 
-        const summarizedText = await summarizeOCRText(ocrText);
+        const llmContent = await summarizeOCRText(ocrText);
+        console.log(llmContent)
 
-        console.log(summarizedText)
+        const [ summarizedText, rawDocumentType ] = llmContent;
+        const documentType = rawDocumentType.trim() in DocumentType ? rawDocumentType.trim() as DocumentType : DocumentType.OTHER
 
         if (!summarizedText || summarizedText.trim().length === 0) {
             throw new Error("No summary was obtained")
@@ -60,8 +65,7 @@ export async function processDocument(documentId: string, file: File) {
                 uploadedById: document.uploadedById,
                 fileName: document.fileName,
                 fileType: document.fileType,
-                ...(document.department && { department: document.department }),
-                ...(document.documentType && { documentType: document.documentType }),
+                documentType: document.documentType,
                 createdAt: document.createdAt.toISOString(),
             }
 
@@ -86,8 +90,9 @@ export async function processDocument(documentId: string, file: File) {
             where: { id: documentId },
             data: {
                 ocrStatus: "COMPLETED",
+                documentType: documentType,
                 ocrText,
-                text: summarizedText
+                summarizedText: summarizedText
             }
         })
 

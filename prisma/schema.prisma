@@ -20,6 +20,15 @@ enum OCRStatus {
   FAILED
 }
 
+enum DocumentType {
+  DOCUMENT
+  IDENTITY
+  FINANCIAL
+  LEGAL
+  CONTRACT
+  OTHER
+}
+
 model Profile {
   id        String   @id @db.Uuid
   email     String?
@@ -33,17 +42,16 @@ model Profile {
 }
 
 model Document {
-  id           String  @id @default(uuid())
+  id             String  @id @default(uuid())
   // organizationId String
-  uploadedById String  @db.Uuid
-  text         String?
+  uploadedById   String  @db.Uuid
+  summarizedText String?
 
   fileUrl  String
   fileType String
   fileName String
 
-  department   String?
-  documentType String?
+  documentType DocumentType @default(OTHER)
 
   ocrStatus OCRStatus @default(PENDING)
   ocrText   String? // optional: store raw OCR text if needed
@@ -73,7 +81,6 @@ model DocumentChunk {
 
 model SearchQuery {
   id        String  @id @default(uuid())
-  // organizationId String
   profileId String? @db.Uuid
 
   queryText   String

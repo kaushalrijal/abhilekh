@@ -57,7 +57,11 @@ Maintain a neutral, factual tone.
 Prefer completeness over brevity.
 If the document is long, the summary should also be long.
 
-Only output the final detailed summary text.`
+Only output the final detailed summary text. and also classify the text in one of these categories, "DOCUMENT, IDENTITY, FINANCIAL, LEGAL, CONTRACT, OTHER" after "<<classification>>" tag. no unnecessary line breaks even after and before the tag
+
+example: summary about user achievement <<classification>> DOCUMENT.
+
+`
             },
             {
                 role: "user",
@@ -66,7 +70,7 @@ Only output the final detailed summary text.`
         ],
     });
 
-    console.log(chatCompletion.choices[ 0 ].message.content);
-    return chatCompletion.choices[ 0 ].message.content;
+    const llmContent = chatCompletion.choices[ 0 ].message.content?.split("<<classification>>")
+    return llmContent || [];
 
 }

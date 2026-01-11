@@ -62,8 +62,7 @@ export async function POST(req: NextRequest) {
                 fileType: file.type,
                 uploadedById: user.id,
                 ocrStatus: "PENDING",
-                department: department || undefined,
-                documentType: documentType || undefined,
+                // documentType: documentType || undefined,
             },
         })
 
