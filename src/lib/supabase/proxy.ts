@@ -53,14 +53,19 @@ export async function updateSession(request: NextRequest) {
 
   // Handle API routes
   if (pathname.startsWith("/api")) {
+    // Skip authentication check for auth-related API routes
+    const publicApiRoutes = ["/api/auth"];
+    const isPublicApi = publicApiRoutes.some(route =>
+      pathname.startsWith(route)
+    );
+
     // Define which API routes require auth
-    const protectedApiRoutes = [ "/api/posts", "/api/profile", "/api/comments" ];
+    const protectedApiRoutes = ["/api/posts", "/api/profile", "/api/comments"];
     const isProtectedApi = protectedApiRoutes.some(route =>
       pathname.startsWith(route)
     );
 
-    // if (isProtectedApi && !user) {
-    if (pathname !== "/" && !user) {
+    if (isProtectedApi && !user) {
       // Return 401 for protected API routes without auth
       return NextResponse.json(
         { error: "Unauthorized" },
