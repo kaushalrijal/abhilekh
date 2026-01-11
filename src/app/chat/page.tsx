@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { MessageCircle, Send, FileText, Sparkles, Loader2, X } from "lucide-react"
+import { MessageCircle, Send, Sparkles, Loader2 } from "lucide-react"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 
@@ -22,20 +22,10 @@ interface ChatMessage {
   }>
 }
 
-interface SelectedFile {
-  id: string
-  fileName: string
-  fileType: string
-  department: string | null
-  documentType: string | null
-}
-
 export default function ChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
-  const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([])
-  const [showFileSelector, setShowFileSelector] = useState(false)
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return
@@ -48,31 +38,75 @@ export default function ChatPage() {
     }
 
     setMessages((prev) => [...prev, userMessage])
+    const query = input.trim()
     setInput("")
     setIsLoading(true)
 
-    // TODO: Implement actual RAG functionality
-    // For now, just simulate a response
-    setTimeout(() => {
+    try {
+      // Step 1: Retrieve relevant documents automatically using semantic search
+      const searchResponse = await fetch("/api/search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          query,
+          topK: 5, // Get top 5 most relevant chunks
+        }),
+      })
+
+      if (!searchResponse.ok) {
+        throw new Error("Failed to retrieve documents")
+      }
+
+      const searchData = await searchResponse.json()
+      const results = searchData.results || []
+
+      // Step 2: Extract relevant chunks and prepare sources
+      const sources = results.flatMap((result: any) =>
+        (result.chunks || []).slice(0, 2).map((chunk: any) => ({
+          documentId: result.documentId,
+          fileName: result.fileName,
+          chunkText: chunk.text,
+          score: chunk.score || result.bestScore || 0,
+        }))
+      )
+
+      // Step 3: Prepare context from retrieved chunks
+      const context = sources
+        .map((source) => `[${source.fileName}]: ${source.chunkText}`)
+        .join("\n\n")
+
+      // Step 4: Generate answer using RAG (TODO: Implement actual LLM call)
+      // For now, create a response based on the retrieved context
+      let answer = ""
+      if (sources.length > 0) {
+        answer = `Based on the retrieved documents, I found relevant information. Here's what I found:\n\n${context.substring(0, 500)}${context.length > 500 ? "..." : ""}\n\n[Note: Full RAG answer generation will be implemented here using the retrieved context]`
+      } else {
+        answer = "I couldn't find any relevant documents in your collection that match your query. Try rephrasing your question or make sure you have uploaded relevant documents."
+      }
+
       const assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: "This is a placeholder response. RAG functionality will be implemented here.",
+        content: answer,
         timestamp: new Date(),
-        sources: selectedFiles.length > 0
-          ? [
-              {
-                documentId: selectedFiles[0].id,
-                fileName: selectedFiles[0].fileName,
-                chunkText: "Sample chunk text from document...",
-                score: 0.95,
-              },
-            ]
-          : undefined,
+        sources: sources.length > 0 ? sources : undefined,
       }
+
       setMessages((prev) => [...prev, assistantMessage])
+    } catch (error) {
+      console.error("Chat error:", error)
+      const errorMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "Sorry, I encountered an error while processing your question. Please try again.",
+        timestamp: new Date(),
+      }
+      setMessages((prev) => [...prev, errorMessage])
+    } finally {
       setIsLoading(false)
-    }, 1000)
+    }
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -80,10 +114,6 @@ export default function ChatPage() {
       e.preventDefault()
       handleSend()
     }
-  }
-
-  const removeSelectedFile = (fileId: string) => {
-    setSelectedFiles((prev) => prev.filter((f) => f.id !== fileId))
   }
 
   return (
@@ -103,116 +133,17 @@ export default function ChatPage() {
           </div>
         </div>
 
-        <div className="flex-1 flex gap-6 min-h-0">
-          {/* File Selector Sidebar */}
-          <aside className={cn(
-            "hidden lg:block w-80 shrink-0 transition-all",
-            showFileSelector && "lg:block"
-          )}>
-            <Card className="h-full flex flex-col">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Document Context
-                  </CardTitle>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 lg:hidden"
-                    onClick={() => setShowFileSelector(false)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-y-auto space-y-4">
-                <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Select documents to include in the chat context. The AI will use these files to answer your questions.
-                  </p>
-                  
-                  {selectedFiles.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium text-foreground">Selected Files ({selectedFiles.length})</p>
-                      {selectedFiles.map((file) => (
-                        <Card key={file.id} className="p-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-foreground truncate">{file.fileName}</p>
-                              <div className="flex gap-2 mt-1">
-                                {file.department && (
-                                  <Badge variant="secondary" className="text-xs">
-                                    {file.department}
-                                  </Badge>
-                                )}
-                                {file.documentType && (
-                                  <Badge variant="secondary" className="text-xs">
-                                    {file.documentType}
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 shrink-0"
-                              onClick={() => removeSelectedFile(file.id)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => {
-                      // TODO: Open file selector modal
-                      console.log("Open file selector")
-                    }}
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Add Documents
-                  </Button>
-                </div>
-
-                {selectedFiles.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted mb-3">
-                      <FileText className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      No documents selected. Add documents to provide context for the AI.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </aside>
-
-          {/* Main Chat Area */}
-          <div className="flex-1 flex flex-col min-w-0">
+        {/* Main Chat Area */}
+        <div className="flex-1 flex flex-col min-h-0 max-w-4xl mx-auto w-full">
             <Card className="flex-1 flex flex-col min-h-0">
               <CardHeader className="shrink-0 border-b">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    <CardTitle>Conversation</CardTitle>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="lg:hidden"
-                    onClick={() => setShowFileSelector(true)}
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Files
-                  </Button>
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <CardTitle>Conversation</CardTitle>
                 </div>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Ask questions about your documents. The AI will automatically find and use the most relevant documents to answer.
+                </p>
               </CardHeader>
 
               {/* Messages Area */}
@@ -224,8 +155,8 @@ export default function ChatPage() {
                     </div>
                     <h3 className="text-lg font-semibold text-foreground mb-2">Start a conversation</h3>
                     <p className="text-sm text-muted-foreground max-w-md mb-6">
-                      Ask questions about your documents. The AI will use RAG (Retrieval Augmented Generation) to provide
-                      accurate answers based on your document content.
+                      Ask questions about your documents. The AI will automatically retrieve the most relevant documents
+                      from your collection and use them to provide accurate answers using RAG (Retrieval Augmented Generation).
                     </p>
                     <div className="grid gap-2 w-full max-w-md">
                       <Button
@@ -343,16 +274,9 @@ export default function ChatPage() {
                       onChange={(e) => setInput(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder="Ask a question about your documents... (Press Enter to send, Shift+Enter for new line)"
-                      className="min-h-[60px] max-h-[200px] resize-none pr-12"
+                      className="min-h-[60px] max-h-[200px] resize-none"
                       rows={2}
                     />
-                    {selectedFiles.length > 0 && (
-                      <div className="absolute top-2 right-2">
-                        <Badge variant="secondary" className="text-xs">
-                          {selectedFiles.length} file{selectedFiles.length > 1 ? "s" : ""}
-                        </Badge>
-                      </div>
-                    )}
                   </div>
                   <Button
                     onClick={handleSend}
@@ -368,106 +292,12 @@ export default function ChatPage() {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  {selectedFiles.length > 0
-                    ? `Chatting with ${selectedFiles.length} document${selectedFiles.length > 1 ? "s" : ""}`
-                    : "Select documents from the sidebar to provide context"}
+                  The AI will automatically find and use the most relevant documents from your collection
                 </p>
               </div>
             </Card>
           </div>
-        </div>
       </main>
-
-      {/* Mobile File Selector Overlay */}
-      {showFileSelector && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setShowFileSelector(false)} />
-          <div className="absolute right-0 top-0 h-full w-80 bg-background border-l shadow-lg">
-            <Card className="h-full flex flex-col rounded-none border-0">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-4 w-4" />
-                    Document Context
-                  </CardTitle>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setShowFileSelector(false)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-y-auto space-y-4">
-                <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Select documents to include in the chat context.
-                  </p>
-                  
-                  {selectedFiles.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium text-foreground">Selected Files ({selectedFiles.length})</p>
-                      {selectedFiles.map((file) => (
-                        <Card key={file.id} className="p-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium text-foreground truncate">{file.fileName}</p>
-                              <div className="flex gap-2 mt-1">
-                                {file.department && (
-                                  <Badge variant="secondary" className="text-xs">
-                                    {file.department}
-                                  </Badge>
-                                )}
-                                {file.documentType && (
-                                  <Badge variant="secondary" className="text-xs">
-                                    {file.documentType}
-                                  </Badge>
-                                )}
-                              </div>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 shrink-0"
-                              onClick={() => removeSelectedFile(file.id)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => {
-                      // TODO: Open file selector modal
-                      console.log("Open file selector")
-                    }}
-                  >
-                    <FileText className="h-4 w-4 mr-2" />
-                    Add Documents
-                  </Button>
-                </div>
-
-                {selectedFiles.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted mb-3">
-                      <FileText className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      No documents selected. Add documents to provide context for the AI.
-                    </p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
