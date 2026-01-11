@@ -47,24 +47,24 @@ export async function processDocument(documentId: string, file: File) {
             const metadata: DocumentChunkMetadata = {
                 documentId,
                 chunkIndex: i,
-                text: chunks[i],
+                text: chunks[ i ],
                 uploadedById: document.uploadedById,
                 fileName: document.fileName,
                 fileType: document.fileType,
-                department: document.department || undefined,
-                documentType: document.documentType || undefined,
+                ...(document.department && { department: document.department }),
+                ...(document.documentType && { documentType: document.documentType }),
                 createdAt: document.createdAt.toISOString(),
             }
 
             // Store vector in Pinecone with full metadata
-            const vectorId = await storeVector(vectors[i], metadata)
+            const vectorId = await storeVector(vectors[ i ], metadata)
 
             // Store chunk record in database
             await prisma.documentChunk.create({
                 data: {
                     documentId,
                     chunkIndex: i,
-                    text: chunks[i],
+                    text: chunks[ i ],
                     vectorId
                 }
             })
@@ -85,12 +85,12 @@ export async function processDocument(documentId: string, file: File) {
 
     } catch (err) {
         console.error(`[DocProcessor] Error processing document:`, err)
-        
+
         await prisma.document.update({
             where: { id: documentId },
             data: { ocrStatus: "FAILED" }
         })
-        
+
         throw err
     }
 }

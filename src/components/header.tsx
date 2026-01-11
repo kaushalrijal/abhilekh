@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, Upload, LayoutDashboard, Moon, Sun } from "lucide-react"
+import { Search, Upload, LayoutDashboard, Moon, Sun, FileText } from "lucide-react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -17,7 +17,7 @@ const navigation = [
 
 export function Header() {
   const pathname = usePathname()
-  const [darkMode, setDarkMode] = useState(false)
+  const [ darkMode, setDarkMode ] = useState(false)
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark")

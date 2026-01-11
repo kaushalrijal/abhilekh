@@ -70,14 +70,14 @@ export async function runOCR(file: File): Promise<string> {
         }
 
         const ocrResponse: OCRResponse = await response.json();
-        
+
         if (!ocrResponse?.text || typeof ocrResponse.text !== 'string') {
             throw new Error('Invalid response format from OCR API');
         }
 
         const extractedText = ocrResponse.text.trim();
-        console.log(`[OCR] Extracted ${extractedText} characters from ${file.name}`);
-        
+        console.log(extractedText);
+
         return extractedText;
 
     } catch (error) {
