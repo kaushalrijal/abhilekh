@@ -2,7 +2,7 @@
 
 import { Header } from "@/components/header"
 import { SearchBar } from "@/components/search-bar"
-import { SearchFilters } from "@/components/search-filters"
+// import { SearchFilters } from "@/components/search-filters"
 import { SearchResultCard } from "@/components/search-result-card"
 import { SearchEmptyState } from "@/components/search-empty-state"
 import { Suspense, useState, useEffect } from "react"
@@ -87,11 +87,9 @@ export function SearchContent() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-4">
-        <aside className="lg:col-span-1">
-          <SearchFilters />
-        </aside>
 
-        <div className="lg:col-span-3">
+
+        <div className="lg:col-span-4">
           {!hasSearched ? (
             <Card>
               <CardHeader>
