@@ -28,11 +28,14 @@ export async function POST(request: NextRequest) {
     // Log search query
     await prisma.searchQuery.create({
       data: {
-        organizationId: user.id, // Using user.id as organization for now
+        organizationId: user.id,
         profileId: user.id,
         queryText: query,
-        resultCount: 0, // Will update after search
+        resultCount: 0,
       },
+    }).catch((err) => {
+      console.warn('Failed to log search query:', err);
+      // Continue with search even if logging fails
     });
 
     // Generate embedding for search query

@@ -187,17 +187,13 @@ export default function DocumentsPage() {
                       </div>
 
                       <div className="flex items-center gap-2 mt-4">
-                        <Button size="sm" variant="outline" asChild>
-                          <a href={doc.fileUrl} target="_blank" rel="noopener noreferrer">
-                            <Eye className="h-4 w-4 mr-1" />
-                            View
-                          </a>
+                        <Button size="sm" variant="outline" disabled title="File stored locally">
+                          <Eye className="h-4 w-4 mr-1" />
+                          View
                         </Button>
-                        <Button size="sm" variant="outline" asChild>
-                          <a href={doc.fileUrl} download>
-                            <Download className="h-4 w-4 mr-1" />
-                            Download
-                          </a>
+                        <Button size="sm" variant="outline" disabled title="File stored locally">
+                          <Download className="h-4 w-4 mr-1" />
+                          Download
                         </Button>
                         <Button
                           size="sm"

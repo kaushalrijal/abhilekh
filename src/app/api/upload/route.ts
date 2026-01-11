@@ -1,5 +1,9 @@
 import { createClient } from "@/lib/supabase/server"
 import { NextRequest, NextResponse } from "next/server"
+import path from "path"
+import fs from "fs"
+import { v4 as uuid } from "uuid"
+import { writeFile } from "fs/promises"
 import { prisma } from "@/lib/prisma"
 import { processDocument } from "@/utils/documentProcessor"
 
@@ -36,29 +40,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ message: "Invalid file type. Only PDF, JPG, and PNG are allowed" }, { status: 400 })
     }
 
-    // Upload to Supabase Storage
-    const timestamp = Date.now()
-    const fileName = `${timestamp}-${file.name}`
-    const { data: uploadData, error: uploadError } = await supabase.storage
-      .from("documents")
-      .upload(fileName, file, {
-        contentType: file.type,
-      })
+    // Save file to local uploads directory
+    const bytes = await file.arrayBuffer()
+    const fileId = uuid()
+    const buffer = Buffer.from(bytes)
+    const uploadDir = path.join(process.cwd(), "uploads")
+    const filePath = path.join(uploadDir, `${fileId}-${file.name}`)
 
-    if (uploadError) {
-      console.error("Supabase upload error:", uploadError)
-      return NextResponse.json({ message: "Failed to upload file to storage" }, { status: 500 })
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true })
     }
-
-    // Get public URL
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from("documents").getPublicUrl(fileName)
+    await writeFile(filePath, buffer)
 
     // Create document record
     const document = await prisma.document.create({
       data: {
-        fileUrl: publicUrl,
+        fileUrl: filePath,
         fileName: file.name,
         fileType: file.type,
         uploadedById: user.id,

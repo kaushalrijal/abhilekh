@@ -5,9 +5,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const supabase = await createClient();
     const {
       data: { user },
@@ -19,7 +20,7 @@ export async function GET(
 
     const document = await prisma.document.findUnique({
       where: {
-        id: params.id,
+        id: id,
         uploadedById: user.id,
       },
       include: {
@@ -45,9 +46,10 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const supabase = await createClient();
     const {
       data: { user },
@@ -63,7 +65,7 @@ export async function PATCH(
     // Verify ownership
     const existing = await prisma.document.findUnique({
       where: {
-        id: params.id,
+        id: id,
         uploadedById: user.id,
       },
     });
@@ -74,7 +76,7 @@ export async function PATCH(
 
     // Update document
     const document = await prisma.document.update({
-      where: { id: params.id },
+      where: { id: id },
       data: {
         department: department ?? existing.department,
         documentType: documentType ?? existing.documentType,
@@ -96,9 +98,10 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const supabase = await createClient();
     const {
       data: { user },
@@ -111,7 +114,7 @@ export async function DELETE(
     // Verify ownership and get document
     const document = await prisma.document.findUnique({
       where: {
-        id: params.id,
+        id: id,
         uploadedById: user.id,
       },
     });
@@ -122,26 +125,20 @@ export async function DELETE(
 
     // Delete from Pinecone first
     try {
-      await deleteAllDocumentChunks(params.id);
+      await deleteAllDocumentChunks(id);
     } catch (error) {
       console.error("Pinecone deletion error:", error);
       // Continue with DB deletion even if Pinecone fails
     }
 
-    // Delete from Supabase Storage
-    const fileName = document.fileUrl.split("/documents/")[1];
-    if (fileName) {
-      await supabase.storage.from("documents").remove([fileName]);
-    }
-
     // Delete chunks from database
     await prisma.documentChunk.deleteMany({
-      where: { documentId: params.id },
+      where: { documentId: id },
     });
 
     // Delete document from database
     await prisma.document.delete({
-      where: { id: params.id },
+      where: { id: id },
     });
 
     return NextResponse.json({ success: true });
