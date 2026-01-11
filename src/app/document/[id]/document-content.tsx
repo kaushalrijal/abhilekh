@@ -54,7 +54,7 @@ export function DocumentContent({ document }: { document: DocumentWithUpload }) 
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container px-4 py-8 lg:px-8 max-w-[1800px] mx-auto">
+      <main className="container px-4 py-8 lg:px-8 max-w-7xl mx-auto">
         <div className="mb-6">
           <Button variant="ghost" size="sm" asChild className="mb-4">
             <Link href="/search">

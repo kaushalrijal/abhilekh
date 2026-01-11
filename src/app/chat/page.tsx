@@ -4,7 +4,6 @@ import { Header } from "@/components/header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
 import { MessageCircle, Send, Sparkles, Loader2 } from "lucide-react"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
@@ -99,7 +98,7 @@ export default function ChatPage() {
       <main className="flex-1 flex flex-col container px-4 py-6 lg:px-8 max-w-7xl mx-auto">
         {/* Header Section */}
         <div className="mb-6">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-3 mb-2 max-w-4xl mx-auto">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
               <MessageCircle className="h-5 w-5 text-primary" />
             </div>
