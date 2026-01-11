@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma"
 import { chunkText } from "./chunk"
 import { runOCR } from "./ocr"
-import { embedText, embedTexts } from "./embeddings"
+import { embedTexts } from "./embeddings"
 import { storeVector } from "./vectorDb"
 import type { DocumentChunkMetadata } from "@/lib/pinecone/handler"
+import { summarizeOCRText } from "./summarizer"
 
 export async function processDocument(documentId: string, file: File) {
     await prisma.document.update({
@@ -28,8 +29,16 @@ export async function processDocument(documentId: string, file: File) {
             throw new Error("No text extracted from document")
         }
 
+        const summarizedText = await summarizeOCRText(ocrText);
+
+        console.log(summarizedText)
+
+        if (!summarizedText || summarizedText.trim().length === 0) {
+            throw new Error("No summary was obtained")
+        }
+
         // Chunk the text
-        const chunks = chunkText(ocrText)
+        const chunks = chunkText(summarizedText)
         console.log(`[DocProcessor] Text split into ${chunks.length} chunks`)
 
         if (chunks.length === 0) {
@@ -77,7 +86,8 @@ export async function processDocument(documentId: string, file: File) {
             where: { id: documentId },
             data: {
                 ocrStatus: "COMPLETED",
-                ocrText
+                ocrText,
+                text: summarizedText
             }
         })
 

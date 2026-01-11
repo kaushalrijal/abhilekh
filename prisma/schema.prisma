@@ -33,9 +33,10 @@ model Profile {
 }
 
 model Document {
-  id           String @id @default(uuid())
+  id           String  @id @default(uuid())
   // organizationId String
-  uploadedById String @db.Uuid
+  uploadedById String  @db.Uuid
+  text         String?
 
   fileUrl  String
   fileType String
@@ -71,9 +72,9 @@ model DocumentChunk {
 }
 
 model SearchQuery {
-  id             String  @id @default(uuid())
-  organizationId String
-  profileId      String? @db.Uuid
+  id        String  @id @default(uuid())
+  // organizationId String
+  profileId String? @db.Uuid
 
   queryText   String
   resultCount Int
