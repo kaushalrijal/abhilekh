@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, Upload, FileText, LayoutDashboard, Moon, Sun } from "lucide-react"
+import { Search, Upload, LayoutDashboard, Moon, Sun } from "lucide-react"
+import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useState, useEffect } from "react"
@@ -10,6 +11,7 @@ import { useState, useEffect } from "react"
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Search", href: "/search", icon: Search },
+  { name: "Documents", href: "/documents", icon: FileText },
   { name: "Upload", href: "/upload", icon: Upload },
 ]
 
@@ -33,10 +35,14 @@ export function Header() {
       <div className="container flex h-16 items-center justify-between px-4 lg:px-8">
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-              <FileText className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-semibold text-foreground">DocuSearch</span>
+            <Image
+              src="/abhilekh.svg"
+              alt="Abhilekh Logo"
+              width={96}
+              height={30}
+              className="rounded-lg mt-1"
+            />
+            {/* <span className="text-lg font-semibold text-foreground">Abhilekh</span> */}
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">

@@ -18,7 +18,12 @@ interface UploadedFile {
   preview?: string
 }
 
-export function UploadZone() {
+interface UploadZoneProps {
+  department?: string
+  documentType?: string
+}
+
+export function UploadZone({ department, documentType }: UploadZoneProps = {}) {
   const [isDragging, setIsDragging] = useState(false)
   const [file, setFile] = useState<UploadedFile | null>(null)
 
@@ -57,6 +62,9 @@ export function UploadZone() {
     try {
       const formData = new FormData()
       formData.append("file", fileToUpload)
+      
+      if (department) formData.append("department", department)
+      if (documentType) formData.append("documentType", documentType)
 
       // Simulate upload progress
       setFile((prev) => (prev ? { ...prev, progress: 30 } : null))
@@ -99,7 +107,7 @@ export function UploadZone() {
           : null,
       )
     }
-  }, [file])
+  }, [file, department, documentType])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()

@@ -7,63 +7,33 @@ import { SearchResultCard } from "@/components/search-result-card"
 import { SearchEmptyState } from "@/components/search-empty-state"
 import { Suspense, useState, useEffect } from "react"
 import { useSearchParams } from "next/navigation"
-import { Lightbulb } from "lucide-react"
+import { Lightbulb, AlertCircle } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-// Mock data for demonstration
-const mockResults = [
-  {
-    id: "1",
-    title: "Annual Budget Report 2025.pdf",
-    snippet:
-      "This comprehensive budget report outlines the financial planning and allocation for fiscal year 2025, including departmental budgets and projected expenses...",
-    department: "Finance",
-    documentType: "Report",
-    uploadDate: "2025-01-05",
-    confidence: 0.92,
-    matchedTerms: ["budget", "2025", "financial"],
-  },
-  {
-    id: "2",
-    title: "Q1 Budget Approval Document.pdf",
-    snippet:
-      "Budget approval request for the first quarter operations. This document contains detailed breakdown of requested funds and justification for budget increases...",
-    department: "Operations",
-    documentType: "Form",
-    uploadDate: "2025-01-03",
-    confidence: 0.87,
-    matchedTerms: ["budget", "approval", "Q1"],
-  },
-  {
-    id: "3",
-    title: "Department Budget Guidelines.pdf",
-    snippet:
-      "Official guidelines for preparing and submitting departmental budget proposals. Includes templates, timelines, and approval processes...",
-    department: "Finance",
-    documentType: "Policy",
-    uploadDate: "2024-12-15",
-    confidence: 0.78,
-    matchedTerms: ["budget", "guidelines"],
-  },
-  {
-    id: "4",
-    title: "Budget Amendment Request - March 2025.pdf",
-    snippet:
-      "Request for budget amendment to accommodate unforeseen expenses in the IT infrastructure upgrade project...",
-    department: "IT",
-    documentType: "Form",
-    uploadDate: "2025-01-08",
-    confidence: 0.75,
-    matchedTerms: ["budget", "amendment"],
-  },
-]
+interface SearchResult {
+  documentId: string
+  fileName: string
+  fileType: string
+  fileUrl: string
+  department: string | null
+  documentType: string | null
+  createdAt: string
+  chunks: Array<{
+    chunkIndex: number
+    text: string
+    score: number
+  }>
+  bestScore: number
+  relevantChunks: number
+}
 
-export  function SearchContent() {
+export function SearchContent() {
   const searchParams = useSearchParams()
   const [searchQuery, setSearchQuery] = useState("")
   const [isSearching, setIsSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
-  const [results, setResults] = useState<typeof mockResults>([])
+  const [results, setResults] = useState<SearchResult[]>([])
+  const [error, setError] = useState<string | null>(null)
 
   // Handle URL query parameter
   useEffect(() => {
@@ -74,16 +44,34 @@ export  function SearchContent() {
     }
   }, [searchParams])
 
-  const handleSearch = (query: string) => {
+  const handleSearch = async (query: string) => {
     setSearchQuery(query)
     setIsSearching(true)
     setHasSearched(true)
+    setError(null)
 
-    // Simulate search delay
-    setTimeout(() => {
-      setResults(mockResults)
+    try {
+      const response = await fetch("/api/search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query, topK: 20 }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Search failed")
+      }
+
+      const data = await response.json()
+      setResults(data.results || [])
+    } catch (err) {
+      console.error("Search error:", err)
+      setError("Failed to search. Please try again.")
+      setResults([])
+    } finally {
       setIsSearching(false)
-    }, 800)
+    }
   }
 
   return (
@@ -136,6 +124,15 @@ export  function SearchContent() {
                 </ul>
               </CardContent>
             </Card>
+          ) : error ? (
+            <Card className="border-destructive">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3 text-destructive">
+                  <AlertCircle className="h-5 w-5" />
+                  <p>{error}</p>
+                </div>
+              </CardContent>
+            </Card>
           ) : (
             <>
               {results.length > 0 ? (
@@ -148,7 +145,17 @@ export  function SearchContent() {
                   </div>
                   <div className="space-y-4">
                     {results.map((result) => (
-                      <SearchResultCard key={result.id} {...result} />
+                      <SearchResultCard
+                        key={result.documentId}
+                        id={result.documentId}
+                        title={result.fileName}
+                        snippet={result.chunks[0]?.text.substring(0, 200) || ""}
+                        department={result.department || ""}
+                        documentType={result.documentType || ""}
+                        uploadDate={new Date(result.createdAt).toLocaleDateString()}
+                        confidence={result.bestScore}
+                        matchedTerms={[]}
+                      />
                     ))}
                   </div>
                 </>

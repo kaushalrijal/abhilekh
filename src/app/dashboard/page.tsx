@@ -1,3 +1,6 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import { Header } from "@/components/header"
 import { StatsCard } from "@/components/stats-card"
 import { RecentActivity } from "@/components/recent-activity"
@@ -8,7 +11,73 @@ import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 
+interface Stats {
+  documents: {
+    total: number
+    recent: number
+    processing: number
+    completed: number
+    failed: number
+    trend: number
+  }
+  searches: {
+    total: number
+    recent: number
+  }
+  recentActivity: Array<{
+    id: string
+    fileName: string
+    fileType: string
+    ocrStatus: string
+    createdAt: string
+    department: string | null
+    documentType: string | null
+  }>
+  pinecone: {
+    totalVectors: number
+    dimension: number
+  } | null
+}
+
 export default function DashboardPage() {
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchStats()
+  }, [])
+
+  const fetchStats = async () => {
+    try {
+      const response = await fetch("/api/stats")
+      if (response.ok) {
+        const data = await response.json()
+        setStats(data)
+      }
+    } catch (error) {
+      console.error("Failed to fetch stats:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="container px-4 py-8 lg:px-8 max-w-7xl mx-auto">
+          <div className="animate-pulse space-y-8">
+            <div className="h-8 bg-muted rounded w-1/3"></div>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-32 bg-muted rounded"></div>
+              ))}
+            </div>
+          </div>
+        </main>
+      </div>
+    )
+  }
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -24,38 +93,38 @@ export default function DashboardPage() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-8">
           <StatsCard
             title="Total Documents"
-            value="1,247"
+            value={stats?.documents.total.toString() || "0"}
             description="Across all departments"
             icon={FileText}
-            trend={{ value: "12%", positive: true }}
+            trend={stats?.documents.trend ? { value: `${stats.documents.trend}%`, positive: stats.documents.trend > 0 } : undefined}
           />
           <StatsCard
             title="Recently Uploaded"
-            value="38"
+            value={stats?.documents.recent.toString() || "0"}
             description="Last 7 days"
             icon={Upload}
-            trend={{ value: "8%", positive: true }}
+            trend={stats?.documents.recent > 0 ? { value: "Active", positive: true } : undefined}
           />
           <StatsCard
             title="Total Searches"
-            value="2,854"
+            value={stats?.searches.recent.toString() || "0"}
             description="This month"
             icon={Search}
-            trend={{ value: "23%", positive: true }}
+            trend={stats?.searches.total > 0 ? { value: "Active", positive: true } : undefined}
           />
           <StatsCard
-            title="Avg. Search Time"
-            value="0.8s"
-            description="Response time"
+            title="Processing Status"
+            value={stats?.documents.completed.toString() || "0"}
+            description={`${stats?.documents.processing || 0} processing`}
             icon={TrendingUp}
-            trend={{ value: "15%", positive: true }}
+            trend={{ value: `${stats?.documents.completed || 0} done`, positive: true }}
           />
         </div>
 
         {/* Recent Activity */}
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            <RecentActivity />
+            <RecentActivity activity={stats?.recentActivity || []} />
           </div>
           <div className="space-y-6">
             <Card>
@@ -98,12 +167,20 @@ export default function DashboardPage() {
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Storage</span>
+                  <span className="text-sm text-muted-foreground">Vector Database</span>
                   <Badge variant="default" className="bg-success/10 text-success hover:bg-success/10">
                     <span className="h-2 w-2 rounded-full bg-success mr-1.5" />
-                    Operational
+                    {stats?.pinecone ? `${stats.pinecone.totalVectors} vectors` : "Ready"}
                   </Badge>
                 </div>
+                {stats?.documents.failed > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Failed Documents</span>
+                    <Badge variant="destructive">
+                      {stats.documents.failed}
+                    </Badge>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

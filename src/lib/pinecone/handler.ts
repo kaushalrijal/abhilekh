@@ -1,11 +1,11 @@
 import { pineconeIndex } from "./client";
-import type { RecordMetadata } from "@pinecone-database/pinecone";
+import type { RecordMetadata, RecordMetadataValue } from "@pinecone-database/pinecone";
 
 /**
  * Interface for document chunk metadata stored alongside vectors in Pinecone
  * This matches the structure used in documentProcessor.ts
  */
-export interface DocumentChunkMetadata extends RecordMetadata {
+export interface DocumentChunkMetadata extends Record<string, RecordMetadataValue> {
   documentId: string;
   chunkIndex: number;
   text: string;

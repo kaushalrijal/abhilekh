@@ -1,3 +1,6 @@
+"use client"
+
+import { useState } from "react"
 import { Header } from "@/components/header"
 import { UploadZone } from "@/components/upload-zone"
 import { MetadataForm } from "@/components/metadata-form"
@@ -5,6 +8,9 @@ import { FileText, Zap, Shield } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default function UploadPage() {
+  const [department, setDepartment] = useState("")
+  const [documentType, setDocumentType] = useState("")
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -58,10 +64,15 @@ export default function UploadPage() {
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            <UploadZone />
+            <UploadZone department={department} documentType={documentType} />
           </div>
           <div>
-            <MetadataForm />
+            <MetadataForm
+              department={department}
+              documentType={documentType}
+              onDepartmentChange={setDepartment}
+              onDocumentTypeChange={setDocumentType}
+            />
           </div>
         </div>
       </main>
