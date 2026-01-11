@@ -311,12 +311,24 @@ export function UploadZone({ department, documentType }: UploadZoneProps = {}) {
 
                 {/* Replace File Button (after completion or error) */}
                 {(file.status === "completed" || file.status === "error") && (
-                  <label htmlFor="file-upload">
-                    <Button variant="outline" className="w-full md:w-auto cursor-pointer" type="button">
-                      <Upload className="h-4 w-4 mr-2" />
-                      Upload Another File
-                    </Button>
-                  </label>
+                  <Button
+                    variant="outline"
+                    className="w-full md:w-auto cursor-pointer"
+                    onClick={() => {
+                      // Reset the file state first, then trigger the file input
+                      if (file?.preview) {
+                        URL.revokeObjectURL(file.preview)
+                      }
+                      setFile(null)
+                      // Small delay to allow state update before opening file dialog
+                      setTimeout(() => {
+                        document.getElementById("file-upload")?.click()
+                      }, 100)
+                    }}
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Another File
+                  </Button>
                 )}
               </div>
             </div>
