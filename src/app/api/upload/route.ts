@@ -40,24 +40,25 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ message: "Invalid file type. Only PDF, JPG, and PNG are allowed" }, { status: 400 })
         }
 
-        // Save file to local uploads directory
+        // Save file to public/uploads directory to make it accessible
         const bytes = await file.arrayBuffer()
         const fileId = uuid()
         const buffer = Buffer.from(bytes)
-        const uploadDir = path.join(process.cwd(), "uploads")
-        const filePath = path.join(uploadDir, `${fileId}-${file.name}`)
+        const uploadDir = path.join(process.cwd(), "public", "uploads")
+        const fileName = `${fileId}-${file.name}`
+        const filePath = path.join(uploadDir, fileName)
 
         if (!fs.existsSync(uploadDir)) {
             fs.mkdirSync(uploadDir, { recursive: true })
         }
 
         await writeFile(filePath, buffer)
-        console.log(user.id)
+        console.log("Uploaded file to:", filePath)
 
-        // Create document record
+        // Create document record with relative web-accessible URL
         const document = await prisma.document.create({
             data: {
-                fileUrl: filePath,
+                fileUrl: `/uploads/${fileName}`,
                 fileName: file.name,
                 fileType: file.type,
                 uploadedById: user.id,

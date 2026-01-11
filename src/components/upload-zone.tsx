@@ -23,91 +23,83 @@ interface UploadZoneProps {
   documentType?: string
 }
 
-export function UploadZone({ department, documentType }: UploadZoneProps = {}) {
-  const [isDragging, setIsDragging] = useState(false)
-  const [file, setFile] = useState<UploadedFile | null>(null)
+  import { useUploadThing } from "@/lib/uploadthing"
 
-  const handleDragEnter = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(true)
-  }, [])
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-  }, [])
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-  }, [])
-
-  const createPreview = (file: File): string | undefined => {
-    if (file.type.startsWith("image/")) {
-      return URL.createObjectURL(file)
-    }
-    return undefined
-  }
-
-  const uploadFile = useCallback(async () => {
-    if (!file || file.status !== "pending") return
-
-    const fileToUpload = file.file
-
-    // Update status to uploading
-    setFile((prev) => (prev ? { ...prev, status: "uploading" as const, progress: 0 } : null))
-
-    try {
-      const formData = new FormData()
-      formData.append("file", fileToUpload)
-      
-      if (department) formData.append("department", department)
-      if (documentType) formData.append("documentType", documentType)
-
-      // Simulate upload progress
-      setFile((prev) => (prev ? { ...prev, progress: 30 } : null))
-
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: "Upload failed" }))
-        throw new Error(errorData.message || "Upload failed")
-      }
-
-      // Update to processing
-      setFile((prev) => (prev ? { ...prev, status: "processing" as const, progress: 60 } : null))
-
-      const result = await response.json()
-
-      // Simulate OCR processing completion
-      setTimeout(() => {
-        setFile((prev) =>
+  export function UploadZone({ department, documentType }: UploadZoneProps = {}) {
+    const [isDragging, setIsDragging] = useState(false)
+    const [file, setFile] = useState<UploadedFile | null>(null)
+    
+    const { startUpload, isUploading } = useUploadThing("documentUploader", {
+      onClientUploadComplete: (res) => {
+        if (res && res.length > 0) {
+           const result = res[0].serverData as any; // Typed as any because type inference on clean install might lag
+           console.log("Upload complete", result);
+           setFile((prev) =>
+             prev
+              ? {
+                  ...prev,
+                  status: "completed" as const,
+                  progress: 100,
+                }
+              : null,
+           )
+        }
+      },
+      onUploadError: (error: Error) => {
+         setFile((prev) =>
           prev
             ? {
                 ...prev,
-                status: "completed" as const,
-                progress: 100,
+                status: "error" as const,
+                error: error.message,
               }
             : null,
         )
-      }, 1000)
-    } catch (error) {
-      setFile((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: "error" as const,
-              error: error instanceof Error ? error.message : "Upload failed",
-            }
-          : null,
-      )
+      },
+      onUploadProgress: (progress) => {
+        setFile((prev) => (prev ? { ...prev, progress: progress } : null))
+      },
+    });
+  
+    const handleDragEnter = useCallback((e: React.DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      setIsDragging(true)
+    }, [])
+  
+    const handleDragLeave = useCallback((e: React.DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      setIsDragging(false)
+    }, [])
+  
+    const handleDragOver = useCallback((e: React.DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+    }, [])
+  
+    const createPreview = (file: File): string | undefined => {
+      if (file.type.startsWith("image/")) {
+        return URL.createObjectURL(file)
+      }
+      return undefined
     }
-  }, [file, department, documentType])
+  
+    const uploadFile = useCallback(async () => {
+      if (!file || file.status !== "pending") return
+  
+      const fileToUpload = file.file
+  
+      // Update status to uploading
+      setFile((prev) => (prev ? { ...prev, status: "uploading" as const, progress: 0 } : null))
+  
+      try {
+        await startUpload([fileToUpload]);
+        // Status updates are handled by callbacks
+      } catch (error) {
+        // Error handled by callback
+      }
+    }, [file, startUpload])
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault()
