@@ -155,7 +155,7 @@ export default function DocumentsPage() {
               <Card key={doc.id}>
                 <CardContent className="p-6">
                   <div className="flex items-start gap-4">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 flex-shrink-0">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10 shrink-0">
                       <FileText className="h-6 w-6 text-primary" />
                     </div>
 

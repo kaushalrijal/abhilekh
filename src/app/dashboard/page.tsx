@@ -103,14 +103,14 @@ export default function DashboardPage() {
             value={stats?.documents.recent.toString() || "0"}
             description="Last 7 days"
             icon={Upload}
-            trend={stats?.documents.recent > 0 ? { value: "Active", positive: true } : undefined}
+            trend={(stats?.documents.recent ?? 0) > 0 ? { value: "Active", positive: true } : undefined}
           />
           <StatsCard
             title="Total Searches"
             value={stats?.searches.recent.toString() || "0"}
             description="This month"
             icon={Search}
-            trend={stats?.searches.total > 0 ? { value: "Active", positive: true } : undefined}
+            trend={(stats?.searches.total ?? 0) > 0 ? { value: "Active", positive: true } : undefined}
           />
           <StatsCard
             title="Processing Status"
@@ -173,11 +173,11 @@ export default function DashboardPage() {
                     {stats?.pinecone ? `${stats.pinecone.totalVectors} vectors` : "Ready"}
                   </Badge>
                 </div>
-                {stats?.documents.failed > 0 && (
+                {(stats?.documents.failed ?? 0) > 0 && (
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Failed Documents</span>
                     <Badge variant="destructive">
-                      {stats.documents.failed}
+                      {stats?.documents.failed}
                     </Badge>
                   </div>
                 )}

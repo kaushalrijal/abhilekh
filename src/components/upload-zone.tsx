@@ -195,7 +195,7 @@ export function UploadZone({ department, documentType }: UploadZoneProps = {}) {
         {!file ? (
           <label
             htmlFor="file-upload"
-            className="flex min-h-[320px] cursor-pointer flex-col items-center justify-center p-8 text-center"
+            className="flex min-h-80 cursor-pointer flex-col items-center justify-center p-8 text-center"
           >
             <div
               className={cn(
@@ -216,7 +216,7 @@ export function UploadZone({ department, documentType }: UploadZoneProps = {}) {
           <div className="p-6">
             <div className="flex flex-col md:flex-row gap-6">
               {/* Preview */}
-              <div className="flex-shrink-0">
+              <div className="shrink-0">
                 {file.preview ? (
                   <div className="relative w-full md:w-48 h-48 rounded-lg overflow-hidden border border-border bg-accent">
                     <img
@@ -245,7 +245,7 @@ export function UploadZone({ department, documentType }: UploadZoneProps = {}) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 flex-shrink-0"
+                      className="h-8 w-8 shrink-0"
                       onClick={removeFile}
                       disabled={file.status === "uploading" || file.status === "processing"}
                     >
