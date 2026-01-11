@@ -10,6 +10,7 @@ import { useState, useEffect } from "react"
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Search", href: "/search", icon: Search },
+  { name: "Documents", href: "/documents", icon: FileText },
   { name: "Upload", href: "/upload", icon: Upload },
 ]
 

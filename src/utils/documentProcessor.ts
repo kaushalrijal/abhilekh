@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma"
 import { chunkText } from "./chunk"
 import { runOCR } from "./ocr"
-import { embedText } from "./embeddings"
+import { embedText, embedTexts } from "./embeddings"
 import { storeVector } from "./vectorDb"
+import type { DocumentChunkMetadata } from "@/lib/pinecone/handler"
 
 export async function processDocument(documentId: string, file: File) {
     await prisma.document.update({
@@ -17,17 +18,48 @@ export async function processDocument(documentId: string, file: File) {
 
         if (!document) throw new Error("Document not found")
 
+        console.log(`[DocProcessor] Processing document: ${document.fileName}`)
+
+        // Run OCR to extract text
         const ocrText = await runOCR(file)
+        console.log(`[DocProcessor] OCR extracted ${ocrText.length} characters`)
 
+        if (!ocrText || ocrText.trim().length === 0) {
+            throw new Error("No text extracted from document")
+        }
+
+        // Chunk the text
         const chunks = chunkText(ocrText)
+        console.log(`[DocProcessor] Text split into ${chunks.length} chunks`)
 
+        if (chunks.length === 0) {
+            throw new Error("No chunks generated from text")
+        }
+
+        // Generate embeddings for all chunks in batch (more efficient)
+        console.log(`[DocProcessor] Generating embeddings for ${chunks.length} chunks...`)
+        const vectors = await embedTexts(chunks)
+        console.log(`[DocProcessor] Generated ${vectors.length} embeddings`)
+
+        // Store each chunk with its embedding in Pinecone and database
         for (let i = 0; i < chunks.length; i++) {
-            const vector = await embedText(chunks[i])
-            const vectorId = await storeVector(vector, {
+            // Prepare metadata for Pinecone
+            const metadata: DocumentChunkMetadata = {
                 documentId,
-                chunkIndex: i
-            })
+                chunkIndex: i,
+                text: chunks[i],
+                uploadedById: document.uploadedById,
+                fileName: document.fileName,
+                fileType: document.fileType,
+                department: document.department || undefined,
+                documentType: document.documentType || undefined,
+                createdAt: document.createdAt.toISOString(),
+            }
 
+            // Store vector in Pinecone with full metadata
+            const vectorId = await storeVector(vectors[i], metadata)
+
+            // Store chunk record in database
             await prisma.documentChunk.create({
                 data: {
                     documentId,
@@ -38,6 +70,9 @@ export async function processDocument(documentId: string, file: File) {
             })
         }
 
+        console.log(`[DocProcessor] Successfully stored ${chunks.length} chunks`)
+
+        // Update document status to completed
         await prisma.document.update({
             where: { id: documentId },
             data: {
@@ -45,11 +80,17 @@ export async function processDocument(documentId: string, file: File) {
                 ocrText
             }
         })
+
+        console.log(`[DocProcessor] Document processing completed: ${document.fileName}`)
+
     } catch (err) {
+        console.error(`[DocProcessor] Error processing document:`, err)
+        
         await prisma.document.update({
             where: { id: documentId },
             data: { ocrStatus: "FAILED" }
         })
+        
         throw err
     }
 }
