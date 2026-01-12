@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       }),
       prisma.document.count({
         where: {
-          uploadedById: user.id,
+          // uploadedById: user.id,
           createdAt: {
             gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // Last 7 days
           },
@@ -35,19 +35,19 @@ export async function GET(request: NextRequest) {
       }),
       prisma.document.count({
         where: {
-          uploadedById: user.id,
+          // uploadedById: user.id,
           ocrStatus: "PROCESSING",
         },
       }),
       prisma.document.count({
         where: {
-          uploadedById: user.id,
+          // uploadedById: user.id,
           ocrStatus: "COMPLETED",
         },
       }),
       prisma.document.count({
         where: {
-          uploadedById: user.id,
+          // uploadedById: user.id,
           ocrStatus: "FAILED",
         },
       }),
@@ -55,12 +55,10 @@ export async function GET(request: NextRequest) {
 
     // Get search stats
     const [ totalSearches, recentSearches ] = await Promise.all([
-      prisma.searchQuery.count({
-        where: { profileId: user.id },
-      }),
+      prisma.searchQuery.count(),
       prisma.searchQuery.count({
         where: {
-          profileId: user.id,
+          // profileId: user.id,
           createdAt: {
             gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // Last 30 days
           },
@@ -98,7 +96,7 @@ export async function GET(request: NextRequest) {
 
     const previousDocuments = await prisma.document.count({
       where: {
-        uploadedById: user.id,
+        // uploadedById: user.id,
         createdAt: {
           gte: previousPeriodStart,
           lt: previousPeriodEnd,
