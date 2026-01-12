@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import { FileText, Search, Upload, Zap, Shield, Globe, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,10 +16,13 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center justify-between px-4 lg:px-8 max-w-7xl mx-auto">
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-              <FileText className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-semibold text-foreground">DocuSearch</span>
+            <Image
+              src="/abhilekh.svg"
+              alt="अभिलेख Logo"
+              width={96}
+              height={30}
+              className="rounded-lg mt-1"
+            />
           </Link>
 
           <nav className="flex items-center gap-4">
@@ -242,7 +246,7 @@ export default function LandingPage() {
               Ready to Transform Your Document Management?
             </h2>
             <p className="text-lg text-primary-foreground/90 mb-8">
-              Join organizations already using DocuSearch to save time and improve productivity.
+              Join organizations already using अभिलेख to save time and improve productivity.
             </p>
             <Link href="/dashboard">
               <Button size="lg" variant="secondary" className="text-lg">
@@ -259,13 +263,16 @@ export default function LandingPage() {
         <div className="container px-4 lg:px-8 max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                <FileText className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="font-semibold text-foreground">DocuSearch</span>
+              <Image
+                src="/abhilekh.svg"
+                alt="अभिलेख Logo"
+                width={80}
+                height={25}
+                className="rounded-lg"
+              />
             </div>
             <p className="text-sm text-muted-foreground">
-              © 2026 DocuSearch. Professional Document Intelligence & Search System.
+              © 2026 अभिलेख. Professional Document Intelligence & Search System.
             </p>
           </div>
         </div>

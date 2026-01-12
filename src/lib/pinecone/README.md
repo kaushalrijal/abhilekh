@@ -1,6 +1,6 @@
 # Pinecone Vector Database Integration
 
-This folder contains the complete Pinecone vector database integration for the DocuSearch document management system.
+This folder contains the complete Pinecone vector database integration for the अभिलेख document management system.
 
 ## 📋 Overview
 
@@ -123,7 +123,7 @@ DATABASE_URL=your_postgres_connection_string
 
 Go to [Pinecone Console](https://app.pinecone.io/) and create an index with:
 
-- Name: `docusearch` (or your choice)
+- Name: `abhilekh` (or your choice)
 - Dimensions: `384` (for paraphrase-multilingual-MiniLM-L12-v2)
 - Metric: `cosine`
 - Cloud: Your choice
