@@ -7,7 +7,7 @@ import { SearchResultCard } from "@/components/search-result-card"
 import { SearchEmptyState } from "@/components/search-empty-state"
 import { Suspense, useState, useEffect } from "react"
 import { useSearchParams } from "next/navigation"
-import { Lightbulb, AlertCircle } from "lucide-react"
+import { Lightbulb, AlertCircle, Loader2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 interface SearchResult {
@@ -90,7 +90,12 @@ export function SearchContent() {
 
 
         <div className="lg:col-span-4">
-          {!hasSearched ? (
+          {isSearching ? (
+            <div className="flex flex-col items-center justify-center py-16">
+              <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+              <p className="text-muted-foreground">Searching documents...</p>
+            </div>
+          ) : !hasSearched ? (
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-3">

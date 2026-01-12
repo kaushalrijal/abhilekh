@@ -95,7 +95,7 @@ export default function ChatPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <main className="flex-1 flex flex-col container px-4 py-6 lg:px-8 max-w-7xl mx-auto">
+      <main className="flex-1 flex flex-col container px-4 py-s6 lg:px-8 max-w-7xl mx-auto">
         {/* Header Section */}
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2 max-w-4xl mx-auto">
