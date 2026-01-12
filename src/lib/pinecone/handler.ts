@@ -176,10 +176,13 @@ export async function searchDocumentChunks(
   includeMetadata: boolean = true
 ): Promise<SearchResult[]> {
   try {
+    // Only include filter if it has at least one key-value pair
+    const hasFilter = filter && Object.keys(filter).length > 0;
+    
     const queryResponse = await index.query({
       vector: queryEmbedding,
       topK,
-      filter,
+      ...(hasFilter && { filter }),
       includeMetadata,
     });
 

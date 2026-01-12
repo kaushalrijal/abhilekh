@@ -140,13 +140,10 @@ function validateSearchRequest(body: any): string | null {
  * @returns Pinecone filter object
  */
 function buildPineconeFilter(
-  userId: string,
   fileType?: string,
   documentType?: string
 ): Record<string, any> {
-  const filter: Record<string, any> = {
-    uploadedById: userId,
-  };
+  const filter: Record<string, any> = {};
 
   if (fileType && typeof fileType === "string") {
     filter.department = fileType;
@@ -220,8 +217,7 @@ function groupResultsByDocument(
  * @returns Array of enriched document search results
  */
 async function enrichResultsWithDatabaseMetadata(
-  documentMap: Map<string, { chunks: DocumentChunk[]; bestScore: number; metadata: any }>,
-  userId: string
+  documentMap: Map<string, { chunks: DocumentChunk[]; bestScore: number; metadata: any }>
 ): Promise<DocumentSearchResult[]> {
   const documentIds = Array.from(documentMap.keys());
 
@@ -233,7 +229,6 @@ async function enrichResultsWithDatabaseMetadata(
   const documents = await prisma.document.findMany({
     where: {
       id: { in: documentIds },
-      uploadedById: userId,
     },
     select: {
       id: true,
@@ -400,7 +395,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 4: Build filter and search Pinecone
-    const filter = buildPineconeFilter(user.id, fileType, documentType);
+    const filter = buildPineconeFilter(fileType, documentType);
     let searchResults: SearchResult[];
     try {
       searchResults = await searchDocumentChunks(queryEmbedding, topK, filter);
@@ -420,7 +415,7 @@ export async function POST(request: NextRequest) {
     console.log(searchResults)
 
     // Step 6: Enrich with database metadata
-    const results = await enrichResultsWithDatabaseMetadata(documentMap, user.id);
+    const results = await enrichResultsWithDatabaseMetadata(documentMap);
 
     // Step 7: Log search query (non-blocking)
     logSearchQuery(user.id, query, results.length).catch(() => {
