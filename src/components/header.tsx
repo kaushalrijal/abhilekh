@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, Upload, LayoutDashboard, Moon, Sun, FileText, MessageCircle } from "lucide-react"
+import { Search, Upload, LayoutDashboard, Moon, Sun, FileText, MessageCircle, Lightbulb } from "lucide-react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -18,7 +18,7 @@ const navigation = [
 
 export function Header() {
   const pathname = usePathname()
-  const [ darkMode, setDarkMode ] = useState(false)
+  const [darkMode, setDarkMode] = useState(false)
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark")
@@ -69,7 +69,13 @@ export function Header() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 sm:gap-4">
+          <Button asChild className="h-9 px-3 sm:px-4">
+            <Link href="/chat" className="flex items-center gap-2">
+              <Lightbulb className="h-4 w-4" />
+              <span className="hidden sm:inline text-sm font-medium">Ask AI</span>
+            </Link>
+          </Button>
           <Button variant="ghost" size="icon" onClick={toggleDarkMode} className="h-9 w-9">
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
