@@ -24,9 +24,9 @@ interface Document {
 }
 
 export default function DocumentsPage() {
-  const [documents, setDocuments] = useState<Document[]>([])
-  const [loading, setLoading] = useState(true)
-  const [deleting, setDeleting] = useState<string | null>(null)
+  const [ documents, setDocuments ] = useState<Document[]>([])
+  const [ loading, setLoading ] = useState(true)
+  const [ deleting, setDeleting ] = useState<string | null>(null)
 
   useEffect(() => {
     fetchDocuments()
@@ -115,7 +115,7 @@ export default function DocumentsPage() {
         <Header />
         <main className="container px-4 py-8 lg:px-8 max-w-7xl mx-auto">
           <div className="animate-pulse space-y-4">
-            {[...Array(5)].map((_, i) => (
+            {[ ...Array(5) ].map((_, i) => (
               <div key={i} className="h-24 bg-muted rounded"></div>
             ))}
           </div>
@@ -187,13 +187,17 @@ export default function DocumentsPage() {
                       </div>
 
                       <div className="flex items-center gap-2 mt-4">
-                        <Button size="sm" variant="outline" disabled title="File stored locally">
-                          <Eye className="h-4 w-4 mr-1" />
-                          View
+                        <Button asChild size="sm" variant="outline" title="File stored locally">
+                          <Link href={`/document/${doc.id}`}>
+                            <Eye className="h-4 w-4 mr-1" />
+                            View
+                          </Link>
                         </Button>
-                        <Button size="sm" variant="outline" disabled title="File stored locally">
-                          <Download className="h-4 w-4 mr-1" />
-                          Download
+                        <Button asChild size="sm" variant="outline" title="File stored locally">
+                          <Link href={doc.fileUrl} target="_blank">
+                            <Download className="h-4 w-4 mr-1" />
+                            Download
+                          </Link>
                         </Button>
                         <Button
                           size="sm"

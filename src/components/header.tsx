@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Search, Upload, LayoutDashboard, Moon, Sun, FileText } from "lucide-react"
+import { Search, Upload, LayoutDashboard, Moon, Sun, FileText, MessageCircle } from "lucide-react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -12,6 +12,7 @@ const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Search", href: "/search", icon: Search },
   { name: "Documents", href: "/documents", icon: FileText },
+  { name: "Chat", href: "/chat", icon: MessageCircle },
   { name: "Upload", href: "/upload", icon: Upload },
 ]
 
@@ -32,7 +33,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-      <div className="container flex h-16 items-center justify-between px-4 lg:px-8">
+      <div className="container flex h-16 items-center justify-between px-4 lg:px-8 max-w-7xl mx-auto">
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-2">
             <Image

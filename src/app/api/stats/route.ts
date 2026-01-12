@@ -79,7 +79,6 @@ export async function GET(request: NextRequest) {
         fileType: true,
         ocrStatus: true,
         createdAt: true,
-        // department: true,
         documentType: true,
       },
     });

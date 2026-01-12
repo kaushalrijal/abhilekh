@@ -1,148 +1,49 @@
-/**
- * Embedding utilities using the local backend embeddings API
- * 
- * Backend uses sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
- * - Supports 115+ languages including Nepali and English
- * - Embedding dimension: 384
- * - API endpoint: POST /embeddings
- */
 
-interface EmbeddingResponse {
-  embeddings: number[][];
+import { pipeline } from '@xenova/transformers';
+import { Pinecone } from '@pinecone-database/pinecone';
+
+// Initialize embedding pipeline (runs once)
+const embedder = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+
+// Initialize Pinecone
+const pc = new Pinecone({ apiKey: process.env.PINECONE_API_KEY || "" });
+export const index = pc.index(process.env.PINECONE_INDEX_NAME || "chari");
+
+// Function to create embeddings
+export async function createEmbedding(text: string) {
+  const output = await embedder(text, { pooling: 'mean', normalize: true });
+  return Array.from(output.data);
 }
 
-/**
- * Get the backend API URL from environment variables
- * Falls back to localhost:8000 if not set
- */
-function getBackendApiUrl(): string {
-  // Check for server-side env var first, then client-side, then default
-  if (typeof process !== 'undefined' && process.env?.BACKEND_API_URL) {
-    return process.env.BACKEND_API_URL;
-  }
-  if (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BACKEND_API_URL) {
-    return process.env.NEXT_PUBLIC_BACKEND_API_URL;
-  }
-  return 'http://localhost:8000';
+// Store paragraph
+export async function storeParagraph(id: string, paragraph: string, metadata: Record<string, any>) {
+
+  const embedding = await createEmbedding(paragraph);
+  console.log(embedding.length)
+
+  await index.upsert([ {
+    id: `${id}-${metadata.chunkIndex}`,
+    values: embedding,
+    metadata: metadata
+  } ]);
+
 }
 
-/**
- * Generate embedding for a single text using the backend API
- * Uses paraphrase-multilingual-MiniLM-L12-v2 model (384 dimensions)
- * 
- * @param text - Text to generate embedding for (supports Nepali and English)
- * @returns Embedding vector array (384 dimensions)
- * 
- * @example
- * ```ts
- * const embedding = await embedText("नमस्ते");
- * console.log(embedding.length); // 384
- * ```
- */
-export async function embedText(text: string): Promise<number[]> {
-  if (!text || typeof text !== 'string') {
-    throw new Error('Text must be a non-empty string');
-  }
+// Search with short query
+export async function search(query: string, topK = 10) {
+  const queryEmbedding = await createEmbedding(query);
 
-  const apiUrl = getBackendApiUrl();
-  
-  try {
-    const res = await fetch(`${apiUrl}/embeddings`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        texts: [text],
-      }),
-    });
+  const results = await index.query({
+    vector: queryEmbedding,
+    topK: topK,
+    includeMetadata: true
+  });
 
-    if (!res.ok) {
-      let errorMessage = `Embeddings API error: ${res.status}`;
-      try {
-        const errorBody = await res.json();
-        errorMessage = errorBody.detail || errorBody.message || errorMessage;
-      } catch {
-        // Ignore parse errors
-      }
-      throw new Error(errorMessage);
-    }
-
-    const data: EmbeddingResponse = await res.json();
-    
-    if (!data.embeddings || !Array.isArray(data.embeddings) || data.embeddings.length === 0) {
-      throw new Error('Invalid response format from embeddings API');
-    }
-    
-    return data.embeddings[0];
-  } catch (error) {
-    console.error('[Embeddings] Error generating embedding:', error);
-    throw error instanceof Error ? error : new Error('Failed to generate embedding');
-  }
+  return results.matches;
 }
 
-/**
- * Generate embeddings for multiple texts in batch
- * More efficient than calling embedText multiple times
- * 
- * @param texts - Array of texts to generate embeddings for
- * @returns Array of embedding vectors (each 384 dimensions)
- * 
- * @example
- * ```ts
- * const embeddings = await embedTexts([
- *   "नमस्ते",
- *   "hello world",
- *   "स्वागत छ"
- * ]);
- * console.log(embeddings.length); // 3
- * console.log(embeddings[0].length); // 384
- * ```
- */
-export async function embedTexts(texts: string[]): Promise<number[][]> {
-  if (!texts || !Array.isArray(texts) || texts.length === 0) {
-    throw new Error('Texts must be a non-empty array');
-  }
+// await storeParagraph("101", `
+//     This is an AI Fellowship 2025 certificate issued to PRABIN ACHARYA confirming their successful completion of the Microdegree™ in Artificial Intelligence program for the year 2025. The certificate bears the designation of CERTIFICATE and includes a signature line dated December 13, 2025, signed by Maskey in their capacity as CEO and Founder of Fusemachines Inc., the issuing organization. The document indicates that authenticity verification for this certificate can be performed by visiting the specific web address https://verifycertificates.fuseclassroom.com, which appears to be the official verification portal maintained by Fuse Classroom under Fuse Machines Inc. The certificate format follows a formal completion certificate structure typically used for educational and professional certification programs in the technology sector.`)
 
-  // Validate all texts are strings
-  if (!texts.every(text => typeof text === 'string' && text.length > 0)) {
-    throw new Error('All texts must be non-empty strings');
-  }
-
-  const apiUrl = getBackendApiUrl();
-
-  try {
-    const res = await fetch(`${apiUrl}/embeddings`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        texts,
-      }),
-    });
-
-    if (!res.ok) {
-      let errorMessage = `Embeddings API error: ${res.status}`;
-      try {
-        const errorBody = await res.json();
-        errorMessage = errorBody.detail || errorBody.message || errorMessage;
-      } catch {
-        // Ignore parse errors
-      }
-      throw new Error(errorMessage);
-    }
-
-    const data: EmbeddingResponse = await res.json();
-    
-    if (!data.embeddings || !Array.isArray(data.embeddings) || data.embeddings.length !== texts.length) {
-      throw new Error('Invalid response format from embeddings API');
-    }
-    
-    return data.embeddings;
-  } catch (error) {
-    console.error('[Embeddings] Error generating embeddings:', error);
-    throw error instanceof Error ? error : new Error('Failed to generate embeddings');
-  }
-}
-  
+// const result = await search("anish ghimire")
+// console.log(result)

@@ -1,10 +1,22 @@
-export function chunkText(text: string, size = 400): string[] {
-    const words = text.split(/\s+/)
-    const chunks: string[] = []
+import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 
-    for (let i = 0; i < words.length; i += size) {
-        chunks.push(words.slice(i, i + size).join(" "))
-    }
+export async function chunkText(
+    text: string
+) {
 
-    return chunks.filter(c => c.trim().length > 0)
+    const splitter = new RecursiveCharacterTextSplitter({
+        chunkSize: 1000,      // Maximum size of each chunk
+        chunkOverlap: 200,    // Number of characters to overlap between chunks
+        separators: [ "\\n\\n", "\\n", " ", "" ] // Hierarchy of separators
+    });
+
+    const output = await splitter.splitText(text);
+
+    return output;
+    // Example output might be:
+    // [
+    //   "Your long text goes here. It has multiple sentences and paragraphs.\\n\\nNew paragraph",
+    //   "New paragraph starts here, with more content."
+    // ]
+
 }
