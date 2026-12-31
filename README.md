@@ -155,8 +155,8 @@ Upload   Text    Summary     400-word     Vectors     Pinecone
 
 ```bash
 # Clone the repository
-git clone <repo-url>
-cd taranga-1.0-software-hackathon__SegFault
+git clone https://github.com/kaushalrijal/abhilekh.git
+cd abhilekh
 
 # Install frontend dependencies
 npm install
@@ -208,6 +208,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJxxx...
 
 # UploadThing
 UPLOADTHING_TOKEN=your_uploadthing_token
+
+# HuggingFace (Summarization & RAG Chat)
+HF_API_KEY=your_huggingface_api_key
 ```
 
 ### 4. Setup Database
@@ -403,6 +406,7 @@ npx prisma generate  # Generate client
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
 | `UPLOADTHING_TOKEN` | UploadThing API token |
+| `HF_API_KEY` | HuggingFace API token for summarization & RAG chat |
 
 ---
 
