@@ -2,14 +2,14 @@
 
 This folder contains the complete Pinecone vector database integration for the अभिलेख document management system.
 
-## 📋 Overview
+## Overview
 
 The Pinecone integration enables semantic search across documents by:
 1. Storing document chunk embeddings in Pinecone vector database
 2. Performing similarity searches using vector embeddings
 3. Filtering results by user, department, document type, etc.
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 Document Upload Flow:
@@ -68,7 +68,7 @@ Search Flow:
 └─────────────┘
 ```
 
-## 📁 Files
+## Files
 
 ### Core Files
 
@@ -84,7 +84,7 @@ Search Flow:
 - **`src/utils/ocr.ts`** - OCR processing
 - **`src/utils/documentProcessor.ts`** - Main document processing pipeline
 
-## 🚀 Setup
+## Setup
 
 ### 1. Install Dependencies
 
@@ -148,7 +148,7 @@ source env/bin/activate
 uvicorn app:app --reload --host 0.0.0.0 --port 8000
 ```
 
-## 📚 API Reference
+## API Reference
 
 ### Document Operations
 
@@ -285,7 +285,7 @@ List vectors with pagination and filtering.
 const result = await listVectors({ uploadedById: "user-uuid" }, 100);
 ```
 
-## 🔍 Usage Examples
+## Usage Examples
 
 ### Complete Document Upload Flow
 
@@ -353,7 +353,7 @@ await prisma.documentChunk.deleteMany({ where: { documentId } });
 await prisma.document.delete({ where: { id: documentId } });
 ```
 
-## 🎯 Metadata Schema
+## Metadata Schema
 
 Each vector in Pinecone stores this metadata:
 
@@ -371,7 +371,7 @@ interface DocumentChunkMetadata {
 }
 ```
 
-## 🧪 Testing
+## Testing
 
 Run the examples:
 
@@ -388,7 +388,7 @@ await examples.exampleSearchUserDocuments("query", "user-uuid", 5);
 await examples.exampleGetStats();
 ```
 
-## 🔧 Troubleshooting
+## Troubleshooting
 
 ### "Cannot find module '@pinecone-database/pinecone'"
 
@@ -412,7 +412,7 @@ Make sure your Pinecone index dimension is **384** to match the backend embeddin
 2. Verify embedding model is the same for indexing and search
 3. Check filter values match your metadata
 
-## 📊 Performance Tips
+## Performance Tips
 
 1. **Batch Operations**: Use `batchUpsertDocumentChunks` for documents with many chunks
 2. **Chunk Size**: 400 words per chunk is optimal for semantic search
@@ -420,14 +420,14 @@ Make sure your Pinecone index dimension is **384** to match the backend embeddin
 4. **Filters**: Use metadata filters to reduce search space
 5. **Caching**: Cache embeddings for common queries
 
-## 🔐 Security
+## Security
 
 - Never expose `PINECONE_API_KEY` in client-side code
 - All Pinecone operations should be server-side only
 - Use row-level security in Postgres for additional protection
 - Filter by `uploadedById` to ensure users only see their documents
 
-## 📝 Notes
+## Notes
 
 - Vectors in Pinecone are stored with UUID as ID (not documentId)
 - The vectorId is stored in `DocumentChunk.vectorId` in Postgres
@@ -435,7 +435,7 @@ Make sure your Pinecone index dimension is **384** to match the backend embeddin
 - Deletions by metadata filter are eventually consistent
 - Index statistics may take a few seconds to update
 
-## 🚀 Next Steps
+## Next Steps
 
 1. Implement the search UI in Next.js
 2. Add document upload API route
@@ -444,7 +444,7 @@ Make sure your Pinecone index dimension is **384** to match the backend embeddin
 5. Implement document recommendations
 6. Add support for more file types
 
-## 📞 Support
+## Support
 
 - Pinecone Docs: https://docs.pinecone.io/
 - Prisma Docs: https://www.prisma.io/docs

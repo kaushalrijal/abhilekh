@@ -19,7 +19,7 @@
 
 ---
 
-## 🎯 About
+## About
 
 **अभिलेख (Abhilekh)** is an intelligent document management system that enables organizations to upload, process, search, and interact with documents using AI-powered technologies. Built for the **Taranga v1.0 Software Hackathon** (January 10-12, 2026, IOE Purwanchal Campus, Dharan).
 
@@ -30,27 +30,27 @@ The platform specializes in:
 
 ---
 
-## ✨ Features
+## Features
 
-### 📄 Document Processing
+### Document Processing
 - Upload images (JPG, PNG, TIFF, BMP) and PDFs
 - Automatic text extraction via OCR (Nepali + English)
 - AI-powered document summarization and classification
 - Smart text chunking for better search granularity
 
-### 🔍 Semantic Search
+### Semantic Search
 - Search by meaning using vector embeddings
 - Works in both Nepali and English
 - Results ranked by relevance with confidence scores
 - Filter by document type and category
 
-### 💬 RAG-Powered Chat
+### RAG-Powered Chat
 - Chat with your documents
 - Select specific documents as context
 - AI answers based on document content
 - Source citations with confidence scores
 
-### 📊 Dashboard & Analytics
+### Dashboard & Analytics
 - Document statistics and trends
 - Recent activity tracking
 - Search query analytics
@@ -58,7 +58,7 @@ The platform specializes in:
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Frontend
 | Technology | Purpose |
@@ -96,7 +96,7 @@ The platform specializes in:
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -141,7 +141,7 @@ Upload   Text    Summary     400-word     Vectors     Pinecone
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -249,7 +249,7 @@ npm run dev
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 ├── backend/                 # FastAPI backend
@@ -302,7 +302,7 @@ npm run dev
 
 ---
 
-## 📡 API Reference
+## API Reference
 
 ### Backend API (FastAPI)
 
@@ -350,7 +350,7 @@ curl -X POST "http://localhost:8000/embeddings" \
 
 ---
 
-## 📊 Database Schema
+## Database Schema
 
 ### Models
 
@@ -375,7 +375,7 @@ curl -X POST "http://localhost:8000/embeddings" \
 
 ---
 
-## 🔧 Development
+## Development
 
 ### Useful Commands
 
@@ -410,7 +410,7 @@ npx prisma generate  # Generate client
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### OCR returns empty text
 - Verify Tesseract is installed: `tesseract --version`
@@ -434,20 +434,6 @@ npx prisma generate  # Generate client
 
 ---
 
-## 👥 Team
+## Team
 
-**Team SegFault** - Taranga v1.0 Software Hackathon
-
----
-
-## 📄 License
-
-Built for Taranga v1.0 Software Hackathon (January 10-12, 2026)
-
----
-
-<p align="center">
-  <strong>Built with ❤️ for Taranga v1.0 Software Hackathon</strong><br>
-  IOE Purwanchal Campus, Dharan
-</p>
-  
+**Team SegFault** — Taranga v1.0 Software Hackathon (January 10–12, 2026, IOE Purwanchal Campus, Dharan)
